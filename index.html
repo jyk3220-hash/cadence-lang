@@ -18374,6 +18374,13 @@ body { overflow-x: clip; }
     for (var i = 0; i < delays.length; i++) setTimeout(vwVoicesReady, delays[i]);
   }
 
+  // ---- 음성 고르기: 좋은 음성부터 ----------------
+  // Premium(사용자가 직접 요청) > Siri > Enhanced > Google > 기기 내장 > 그 밖 > 장난·옛 음성.
+  // 맥의 장난 음성(Eddy·Bells·Zarvox…)은 이름이 걸리면 어떤 기준보다도 뒤로 보낸다.
+  // tests/test_voice_pick.py가 아래 두 표시 사이를 그대로 떼어 검사한다 — 표시를 지우지 말 것.
+  // >>> voice-rank (test hook) >>>
+  var VW_JUNK_VOICE_RE = /(^|[^a-z])(eddy|flo|grandma|grandpa|jester|organ|reed|rocko|sandy|shelley|superstar|wobble|whisper|zarvox|bells|boing|bubbles|cellos|trinoids|bad news|good news|albert|kathy|bahh)([^a-z]|$)/;
+
   function vwVoiceNameHint(voice, want) {
     var n = String((voice && voice.name) || "").toLowerCase();
     if (!n) return false;
@@ -18382,28 +18389,44 @@ body { overflow-x: clip; }
     return false;
   }
 
+  function vwVoiceTier(v) {
+    var n = String((v && v.name) || "").toLowerCase();
+    if (VW_JUNK_VOICE_RE.test(n)) return 7;   // 장난·옛 음성은 맨 뒤
+    if (/\bpremium\b/.test(n)) return 1;
+    if (/\bsiri\b/.test(n)) return 2;
+    if (/\benhanced\b/.test(n)) return 3;
+    if (/\bgoogle\b/.test(n)) return 4;       // Google Deutsch / Google US English / Google UK English …
+    if (v && v.localService) return 5;        // Anna·Samantha·Daniel·Petra 같은 기기 내장 기본 음성
+    return 6;
+  }
+
   function vwPickVoice(tag) {
     var list = vwVoices();
     var want = String(tag || "").toLowerCase().replace("_", "-");
     var base = want.split("-")[0];
-    var exact = [], near = [];
+    var best = null, bestSpot = 9, bestTier = 9;
     for (var i = 0; i < list.length; i++) {
       var v = list[i];
+      if (!v) continue;
       var lg = String(v.lang || "").toLowerCase().replace("_", "-");
+      var spot;
+      if (lg === want) spot = 0;                       // 같은 언어 그대로(de-DE, en-US, en-GB)
+      else if (lg.split("-")[0] !== base) continue;
       // lang이 en처럼 두루뭉실해도 이름에 UK/British, US/American 힌트가 있으면 그 발음으로 본다
-      if (lg === want || (lg.split("-")[0] === base && vwVoiceNameHint(v, want))) exact.push(v);
-      else if (lg.split("-")[0] === base) near.push(v);
+      else if (vwVoiceNameHint(v, want)) spot = 1;
+      else spot = 2;                                   // 같은 언어권(de-AT, en-AU …)
+      // 영어는 다른 지역 음성으로 대신 읽히지 않는다 — 미국식/영국식이 똑같이 들리는 원인이었다
+      if (spot === 2 && base === "en") continue;
+      var tier = vwVoiceTier(v);
+      // 같은 순위면 먼저 나온 음성(기기 기본 순서)을 남긴다
+      if (spot < bestSpot || (spot === bestSpot && tier < bestTier)) {
+        best = v; bestSpot = spot; bestTier = tier;
+      }
     }
-    // 같은 언어가 여럿이면 기기에 들어 있는(오프라인) 음성을 먼저 고른다 — 기본 음성이 흔들리지 않게
-    var prefer = function (arr) {
-      for (var j = 0; j < arr.length; j++) { if (arr[j] && arr[j].localService) return arr[j]; }
-      return arr[0];
-    };
-    if (exact.length) return { voice: prefer(exact), exact: true };
-    // 영어는 다른 지역 음성으로 대신 읽히지 않는다 — 미국식/영국식이 똑같이 들리는 원인이었다
-    if (near.length && base !== "en") return { voice: prefer(near), exact: false };
-    return { voice: null, exact: false };
+    if (!best) return { voice: null, exact: false };
+    return { voice: best, exact: bestSpot <= 1 };
   }
+  // <<< voice-rank (test hook) <<<
 
   // 카드가 넘어갈 때 한 번만 자동으로 읽는다(페이지를 열자마자 읽지는 않는다)
   var lastAutoSpeakAt = 0;

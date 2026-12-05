@@ -2379,7 +2379,7 @@ body { overflow-x: clip; }
           <div class="vw-meta" id="vwMeta"></div>
           <div class="vw-say" id="vwSayFront"></div>
           <div class="hint-slot" id="vwHintPill" hidden></div>
-          <div class="vw-hint">카드를 누르거나 <b>뒤집기</b>를 누르면 뜻이 보여요</div>
+          <div class="vw-hint" id="vwHintText">카드를 누르거나 <b>뒤집기</b>를 누르면 뜻이 보여요</div>
         </div>
         <div class="vw-back" id="vwBack" hidden>
           <div class="vw-meaning" id="vwMeaning"></div>
@@ -2398,7 +2398,7 @@ body { overflow-x: clip; }
         <button class="rate" data-wgrade="hard"><span class="key">1</span><b>❌ 모름</b><small class="pv"></small></button>
         <button class="rate" data-wgrade="good"><span class="key">2</span><b>⭕ 앎</b><small class="pv"></small></button>
       </div>
-      <div class="kbd-hint"><b>Space</b> 뒤집기 · <b>1–2</b> 모름/앎 · 발음은 카드 위 버튼</div>
+      <div class="kbd-hint" id="vwKbdHint"><b>Space</b> 뒤집기 · <b>1–2</b> 모름/앎 · 발음은 카드 위 버튼</div>
     </div>
 
     <div class="card vw-add">
@@ -8372,7 +8372,7 @@ body { overflow-x: clip; }
     });
     try { syncTopbarOffset(); } catch (e) {}
     if (name === "library") renderLibrary();
-    if (name === "words") renderVocab();
+    if (name === "words") renderVocab(true);   // 복습 탭 등에서 학습한 단어는 새 단어 큐에서 덜어 낸다
     if (name === "grammar") { seedGrammar(); renderGrammarTab(); }
     if (name === "packs") {
       renderPacks();
@@ -10401,7 +10401,7 @@ body { overflow-x: clip; }
       saveStore();
       renderLibrary();
       renderStudyLog();
-      try { renderVocab(); } catch (e) {}
+      try { renderVocab(true); } catch (e) {}
       try { renderGrammarTab(true); } catch (e) {}
       try { if (rvSub === "grammar") grr.render(true); } catch (e) {}
       try { if (rvSub === "words") rws.render(true); } catch (e) {}
@@ -10798,7 +10798,7 @@ body { overflow-x: clip; }
   function syncRefresh() {
     try { renderLibrary(); } catch (e) {}
     try { renderStudyLog(); } catch (e) {}
-    try { renderVocab(); } catch (e) {}
+    try { renderVocab(true); } catch (e) {}
     try { renderGrammarTab(true); } catch (e) {}
     try { updateDueBadge(); } catch (e) {}
     try { refreshReviewCounts(false); } catch (e) {}
@@ -18033,9 +18033,67 @@ body { overflow-x: clip; }
     b.classList.toggle("zero", n === 0);
   }
 
-  function vwFiltered() {
+  /* ---------- 단어장 자리 기억 ('이어서 하기') ----------
+     묶음(vw.deck)과 묶음별 '보고 있던 새 단어'를 localStorage에 남긴다.
+     평가한 단어는 큐에서 빠지므로, 다시 열면 자연히 다음 새 단어부터 이어진다. */
+  var VW_POS_KEY = "cadence-vocab-pos-v1";
+  var vwPos = { deck: "", byDeck: {} };
+
+  function vwPosRead() {
+    try {
+      var o = JSON.parse(localStorage.getItem(VW_POS_KEY) || "null");
+      if (o && typeof o === "object") {
+        vwPos.deck = typeof o.deck === "string" ? o.deck : "";
+        vwPos.byDeck = (o.byDeck && typeof o.byDeck === "object") ? o.byDeck : {};
+      }
+    } catch (e) {}
+    return vwPos;
+  }
+
+  // 지금 보고 있는 단어를 지금 묶음의 자리로 남긴다(검색 중에는 저장된 자리를 건드리지 않는다)
+  function vwPosWrite() {
+    vwPos.deck = vw.deck;
+    var cur = vwCurrent();
+    if (cur && !String(vw.q || "").trim()) vwPos.byDeck[vw.deck] = cur.id;
+    try {
+      localStorage.setItem(VW_POS_KEY, JSON.stringify({ deck: vwPos.deck, byDeck: vwPos.byDeck }));
+    } catch (e) {}
+  }
+
+  function vwDeckExists(deck) {
+    if (deck === "all") return true;
+    if (!deck) return false;
+    for (var i = 0; i < state.words.length; i++) if (state.words[i].deck === deck) return true;
+    return false;
+  }
+
+  // 페이지를 열 때: 저장된 묶음과 그 묶음에서 보던 새 단어 자리로 돌아간다
+  function vwRestorePos() {
+    vwPosRead();
+    if (vwPos.deck && vwDeckExists(vwPos.deck)) vw.deck = vwPos.deck;
+    vwBuildQueue();
+    var id = vwPos.byDeck[vw.deck];
+    var at = id ? vw.queue.indexOf(id) : -1;
+    vw.idx = at >= 0 ? at : 0;
+  }
+
+  // 묶음 칩: 그 묶음에서 마지막으로 보던 단어(없으면 처음)부터 이어서
+  function vwSetDeck(deck) {
+    vw.deck = deck;
+    vwSetFace(false, false);
+    vwBuildQueue();
+    var id = vwPos.byDeck[deck];
+    var at = id ? vw.queue.indexOf(id) : -1;
+    vw.idx = at >= 0 ? at : 0;
+    vwPosWrite();
+    renderVocab(false);
+  }
+
+  /* 묶음 안 단어 전부(검색어가 있으면 검색 결과) — 머리말 진도와 아래 목록이 이걸 쓴다.
+     순서는 '아직 안 본 새 단어 → 복습 중 → 외움'. */
+  function vwDeckWords() {
     var q = String(vw.q || "").trim().toLowerCase();
-    var out = [];
+    var found = [];
     for (var i = 0; i < state.words.length; i++) {
       var w = state.words[i];
       if (vw.deck !== "all" && w.deck !== vw.deck) continue;
@@ -18043,33 +18101,59 @@ body { overflow-x: clip; }
         var hay = (w.word + " " + w.meaning + " " + w.example + " " + (w.tags || []).join(" ")).toLowerCase();
         if (hay.indexOf(q) < 0) continue;
       }
-      out.push(w);
+      found.push({ w: w, i: i });
     }
-    out.sort(function (a, b) {
-      if (!!a.mastered !== !!b.mastered) return a.mastered ? 1 : -1;
-      if (a.due !== b.due) return a.due - b.due;
-      return a.createdAt - b.createdAt;
+    found.sort(function (a, b) {
+      var am = !!a.w.mastered, bm = !!b.w.mastered;
+      if (am !== bm) return am ? 1 : -1;
+      if (!am) {
+        var as = studiedOnce(a.w) ? 1 : 0, bs = studiedOnce(b.w) ? 1 : 0;    // 새 단어가 먼저
+        if (as !== bs) return as - bs;
+        if (as === 1 && a.w.due !== b.w.due) return a.w.due - b.w.due;        // 복습 중은 기한 순
+      }
+      if (a.w.createdAt !== b.w.createdAt) return a.w.createdAt - b.w.createdAt;
+      return a.i - b.i;                                                       // 같으면 원래 순서 그대로
     });
+    var out = [];
+    for (var k = 0; k < found.length; k++) out.push(found[k].w);
+    return out;
+  }
+
+  /* 단어장 카드 큐 — 검색어가 없으면 '아직 안 본 새 단어'만 담는다(문법 탭 '미학습'과 같은 결).
+     한 번이라도 평가한 단어는 학습한 것이라 큐에서 빠지고, 복습 탭에서 다시 만난다.
+     검색 중에는 묶음의 모든 단어를 찾을 수 있게 검색 결과 전부를 큐로 쓴다. */
+  function vwFiltered() {
+    var all = vwDeckWords();
+    if (String(vw.q || "").trim()) return all;
+    var out = [];
+    for (var i = 0; i < all.length; i++) {
+      if (!studiedOnce(all[i]) && !all[i].mastered) out.push(all[i]);
+    }
     return out;
   }
 
   function vwBuildQueue() {
+    var keepId = vw.queue[vw.idx] || "";        // 보고 있던 단어는 같은 자리에 남긴다
     var list = vwFiltered();
     vw.queue = [];
     for (var i = 0; i < list.length; i++) vw.queue.push(list[i].id);
+    if (keepId) {
+      var at = vw.queue.indexOf(keepId);
+      if (at >= 0) { vw.idx = at; return; }
+    }
     if (vw.idx >= vw.queue.length) vw.idx = 0;
   }
 
   // 단어장 머리말 진도: 지금 묶음(검색 포함)에서 한 번이라도 본 단어 / 전체
   function vwDoneVisible() {
-    var list = vwFiltered();
+    var list = vwDeckWords();
     var n = 0;
     for (var i = 0; i < list.length; i++) if (studiedOnce(list[i]) || list[i].mastered) n++;
     return n;
   }
 
   function vwVisibleTotal() {
-    return vwFiltered().length;
+    return vwDeckWords().length;
   }
 
   function vwCurrent() {
@@ -18099,7 +18183,7 @@ body { overflow-x: clip; }
   }
 
   function renderVocab(rebuild) {
-    var words = vwFiltered();
+    var words = vwDeckWords();          // 아래 목록: 묶음 전체(새 단어·복습 중·외움 배지)
     if (rebuild) { vwBuildQueue(); }
     if (!vw.queue.length) vwBuildQueue();
     if (vw.idx >= vw.queue.length) vw.idx = Math.max(0, vw.queue.length - 1);
@@ -18136,8 +18220,20 @@ body { overflow-x: clip; }
     el("vwPos").textContent = vw.queue.length ? (vw.idx + 1) + " / " + vw.queue.length : "0 / 0";
     el("vwDeckName").textContent = cur ? vwDeckLabel(cur) : (vw.deck === "all" ? "전체 단어" : (DECK_NAMES[vw.deck] || ""));
     if (!cur) {
-      el("vwWord").textContent = state.words.length ? "이 묶음에 단어가 없어요" : "단어장이 비었어요";
-      el("vwMeta").textContent = state.words.length ? "다른 묶음을 골라보세요" : "+ 단어 추가로 첫 단어를 넣어보세요";
+      var searching = !!String(vw.q || "").trim();
+      var emptyMsg, emptySub;
+      if (!state.words.length) {
+        emptyMsg = "단어장이 비었어요";
+        emptySub = "+ 단어 추가로 첫 단어를 넣어보세요";
+      } else if (!words.length) {
+        emptyMsg = "이 묶음에 단어가 없어요";
+        emptySub = searching ? "검색어나 묶음을 바꿔보세요" : "다른 묶음을 골라보세요";
+      } else {
+        emptyMsg = "이 묶음의 새 단어를 다 봤어요! 🎉";
+        emptySub = "복습 탭에서 복습하거나 다른 묶음을 골라보세요";
+      }
+      el("vwWord").textContent = emptyMsg;
+      el("vwMeta").textContent = emptySub;
       el("vwSayFront").innerHTML = "";
       el("vwMeaning").textContent = "";
       el("vwExample").textContent = "";
@@ -18146,13 +18242,22 @@ body { overflow-x: clip; }
       el("vwHintPill").innerHTML = "";
       el("vwHintPill").hidden = true;
       el("vwFlipBtn").disabled = true;
+      // 볼 카드가 없을 때는 카드 조작 안내·평가 버튼도 감춘다(안내 문구만 남긴다)
+      if (el("vwHintText")) el("vwHintText").hidden = true;
+      if (el("vwKbdHint")) el("vwKbdHint").hidden = true;
+      if (el("vwRatings")) el("vwRatings").style.display = "none";
+      if (el("vwListenBtn")) el("vwListenBtn").style.display = "none";
     } else {
       el("vwFlipBtn").disabled = false;
+      if (el("vwHintText")) el("vwHintText").hidden = false;
+      if (el("vwKbdHint")) el("vwKbdHint").hidden = false;
+      if (el("vwRatings")) el("vwRatings").style.display = "";
+      if (el("vwListenBtn")) el("vwListenBtn").style.display = "";
       el("vwWord").textContent = cur.word;
       var meta = [];
       if (cur.level) meta.push(cur.level);
       if (cur.tags && cur.tags.length) meta.push("#" + cur.tags.join(" #"));
-      meta.push(cur.mastered ? "외움 완료" : (!cur.reps ? "새 단어" : (cur.due <= now ? "지금 복습" : "다음 복습 " + dueText(cur, now))));
+      meta.push(cur.mastered ? "외움 완료" : (!studiedOnce(cur) ? "새 단어" : (cur.due <= now ? "지금 복습" : "다음 복습 " + dueText(cur, now))));
       el("vwMeta").textContent = meta.join(" · ");
       el("vwSayFront").innerHTML = vwSayButtonsHTML(cur, false);
       var hp = hintPillHTML(cur.id);
@@ -18172,11 +18277,12 @@ body { overflow-x: clip; }
     var rows = [];
     for (var r = 0; r < words.length; r++) {
       var w = words[r];
-      var dueCls = w.mastered ? "done" : (w.due <= now ? "due" : "");
-      var dueLabel = w.mastered ? "외움" : dueText(w, now);
+      var fresh = !studiedOnce(w) && !w.mastered;          // 아직 한 번도 평가하지 않은 새 단어
+      var dueCls = w.mastered ? "done" : (fresh ? "" : (w.due <= now ? "due" : ""));
+      var dueLabel = w.mastered ? "외움" : (fresh ? "새 단어" : dueText(w, now));
       rows.push('<div class="vw-item' + (cur && cur.id === w.id ? " cur" : "") + '" data-wrow="' + esc(w.id) + '">' +
         '<div class="tt"><b>' + esc(w.word) + "</b><span>" + esc(w.meaning) + "</span></div>" +
-        (dueCls ? '<span class="bdg ' + dueCls + '">' + esc(dueLabel) + "</span>" : "") +
+        (dueLabel ? '<span class="bdg' + (dueCls ? " " + dueCls : "") + '">' + esc(dueLabel) + "</span>" : "") +
         '<div class="acts">' +
           '<button type="button" data-wsay="' + esc(w.id) + '" aria-label="발음 듣기">🔊</button>' +
           '<button type="button" class="icon-btn" data-wdel="' + esc(w.id) + '" aria-label="이 단어 지우기" title="이 단어 지우기">' + ICON_TRASH + "</button>" +
@@ -18382,10 +18488,10 @@ body { overflow-x: clip; }
     try { refreshTodayCounts(); } catch (e) {}
     try { checkMilestones(); } catch (e) {}
     vwSetFace(false, false);
-    // 평가한 단어는 간격이 뒤로 밀리므로, 목록과 같은 순서로 다시 세우고 맨 앞(가장 급한 단어)으로 간다
+    // 평가한 단어는 '학습한 것'이라 새 단어 큐에서 빠진다 — 같은 자리에 남은 다음 새 단어로 이어서 간다
     vwBuildQueue();
-    vw.idx = 0;
     renderVocab(false);
+    vwPosWrite();
     vwAutoSpeak();            // 평가로 다음 단어가 떠도 발음을 한 번 먼저
     undoOffer(undoSnapNow, grade === "mastered" ? "외움 완료 · " + w.word : label + " 다시 봐요 · " + w.word);
     if (vw.queue.length <= 1) toast("이 묶음 단어를 끝까지 봤어요 🎉");
@@ -18432,6 +18538,7 @@ body { overflow-x: clip; }
     renderVocab(true);
     vw.idx = Math.max(0, vw.queue.indexOf(it.id));
     renderVocab(false);
+    vwPosWrite();
     el("vwNewWord").value = "";
     el("vwNewMeaning").value = "";
     el("vwNewExample").value = "";
@@ -18458,10 +18565,7 @@ body { overflow-x: clip; }
     pane.addEventListener("click", function (e) {
       var deckBtn = e.target.closest("[data-wdeck]");
       if (deckBtn) {
-        vw.deck = deckBtn.getAttribute("data-wdeck");
-        vw.idx = 0;
-        vwSetFace(false, false);
-        renderVocab(true);
+        vwSetDeck(deckBtn.getAttribute("data-wdeck"));
         return;
       }
       var say = e.target.closest("[data-say]");
@@ -18490,7 +18594,12 @@ body { overflow-x: clip; }
           vw.idx = pos;
           vwSetFace(false, false);
           renderVocab(false);
+          vwPosWrite();
           vwScrollCardIntoView();
+        } else {
+          // 목록에는 복습 중·외운 단어도 보인다 — 새 단어 큐에는 없으니 복습 탭으로 안내한다
+          var wrow = findWord(id);
+          if (wrow && studiedOnce(wrow)) toast("이미 학습한 단어예요 · 복습 탭에서 다시 볼 수 있어요");
         }
         return;
       }
@@ -18504,12 +18613,14 @@ body { overflow-x: clip; }
       vw.idx = vw.idx <= 0 ? vw.queue.length - 1 : vw.idx - 1;
       vwSetFace(false, false);
       renderVocab(false);
+      vwPosWrite();           // 넘겨 본 자리도 기억한다(평가하지 않아도 이어서)
     });
     el("vwNextBtn").addEventListener("click", function () {
       if (!vw.queue.length) return;
       vw.idx = vw.idx >= vw.queue.length - 1 ? 0 : vw.idx + 1;
       vwSetFace(false, false);
       renderVocab(false);
+      vwPosWrite();
       vwAutoSpeak();          // 카드가 넘어가면 발음을 한 번 먼저 들려준다
     });
     // 넓은 "소리 다시 듣기" — 작은 아이콘 대신 크게 한 번에
@@ -21796,6 +21907,7 @@ body { overflow-x: clip; }
       vw.idx = at >= 0 ? at : 0;
       vwSetFace(false, false);
       renderVocab(false);
+      vwPosWrite();
       return;
     }
     if (s.ctx === "pack") {
@@ -22504,6 +22616,7 @@ body { overflow-x: clip; }
     try { if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { try { syncTopbarOffset(); } catch (e) {} }); } catch (e) {}
     renderPacks();
     renderLibrary();
+    try { vwRestorePos(); } catch (e) {}
     renderVocab();
     renderGrammarTab();
     updateDueBadge();

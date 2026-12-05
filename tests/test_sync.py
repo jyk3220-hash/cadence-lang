@@ -51,6 +51,11 @@ WORD = {
     "reps": 2, "interval": 3, "ef": 2.5, "lapses": 0, "due": 1700000000000,
     "createdAt": 1700000000000, "lastReviewed": 1700000000000, "mastered": False, "custom": True,
 }
+# 단어장 탭은 '아직 안 본 새 단어'만 평가 대상이다 — 학습 기록을 만들어 PATCH가 도는지 보려면 새 단어 하나가 필요하다
+NEW_WORD = dict(WORD, id="word-sync-new-1", word="throughput", meaning="처리량",
+                reps=0, interval=0, lastReviewed=0, createdAt=1700000200000)
+NEW_WORD2 = dict(WORD, id="word-sync-new-2", word="refurbish", meaning="보수하다",
+                 reps=0, interval=0, lastReviewed=0, createdAt=1700000300000)
 GRAMMAR_ID = "g1-1"
 GRAMMAR = {
     "id": GRAMMAR_ID, "unit": "u1", "prompt": "I ____ in this lab since 2021.",
@@ -79,7 +84,7 @@ def store(cards=None, with_progress=True):
         "cards": cards if cards is not None else ([CARD] if with_progress else []),
         "settings": {"speed": 1, "gap": 1.5, "loop": True},
         "dailyLog": {DAY: [CARD["id"]]} if with_progress else {},
-        "words": [WORD] if with_progress else [],
+        "words": [WORD, NEW_WORD, NEW_WORD2] if with_progress else [],
         "wordLog": {DAY: [WORD["id"]]} if with_progress else {},
         "wordsSeeded": bool(with_progress),
         "wordsSeedVersion": 4 if with_progress else 0,
@@ -319,6 +324,8 @@ def main():
             fail("[a] 미리 넣은 카드가 라이브러리에 안 보인다")
         click(page, '.tab[data-tab="words"]')
         page.wait_for_timeout(600)
+        if page.inner_text("#vwWord").strip() != NEW_WORD["word"]:
+            fail(f"[a] 단어장 카드가 새 단어가 아니다: {page.inner_text('#vwWord')!r}")
         click(page, '[data-wgrade="good"]')
         page.wait_for_timeout(500)
         rated = [w for w in (local(page, "shadowAnki.v1") or {}).get("words", []) if w.get("lastReviewed")]
@@ -380,6 +387,8 @@ def main():
         before = mock.patches
         click(page, '.tab[data-tab="words"]')
         page.wait_for_timeout(400)
+        if page.inner_text("#vwWord").strip() != NEW_WORD2["word"]:
+            fail(f"[a] 두 번째로 평가할 새 단어가 아니다: {page.inner_text('#vwWord')!r}")
         click(page, '[data-wgrade="good"]')
         page.wait_for_timeout(2600)
         if mock.patches == before:

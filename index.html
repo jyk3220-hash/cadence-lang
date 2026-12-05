@@ -936,6 +936,56 @@ kbd {
   .backup-actions { flex-direction: column; width: 100%; }
   .backup-save, .backup-load { width: 100%; }
 }
+
+/* ---------------- 기기 간 동기화 (비공개 Gist) ---------------- */
+.sync-box {
+  margin: 0 0 14px;
+  border-color: rgba(124, 140, 255, 0.26);
+  background: linear-gradient(180deg, rgba(124, 140, 255, 0.085), rgba(255, 255, 255, 0.015));
+}
+.sync-box.on { border-color: rgba(61, 220, 151, 0.34); background: linear-gradient(180deg, rgba(61, 220, 151, 0.075), rgba(255, 255, 255, 0.015)); }
+.sync-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.sync-title { display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; }
+.sync-icon { width: 20px; height: 20px; display: block; flex: 0 0 auto; }
+.sync-stat {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 12px; font-weight: 800; letter-spacing: -0.01em;
+  padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--line-strong); color: var(--muted); background: rgba(255, 255, 255, 0.05);
+}
+.sync-stat.on { color: #b6ffdf; border-color: rgba(61, 220, 151, 0.45); background: rgba(61, 220, 151, 0.13); }
+.sync-stat.busy { color: #cfe3ff; border-color: rgba(76, 201, 240, 0.45); background: rgba(76, 201, 240, 0.13); }
+.sync-stat.err { color: #ffc9d1; border-color: rgba(255, 107, 127, 0.5); background: rgba(255, 107, 127, 0.15); }
+.sync-desc { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.sync-desc b { color: var(--text); font-weight: 700; }
+.sync-token-link {
+  display: flex; width: 100%; min-height: 50px; margin: 0 0 12px;
+  text-decoration: none; font-size: 13.5px; border-color: rgba(124, 140, 255, 0.42);
+  color: #c9d2ff; background: rgba(124, 140, 255, 0.1);
+}
+.sync-token-link:hover { background: rgba(124, 140, 255, 0.18); border-color: var(--accent); }
+.sync-field { margin: 0 0 12px; }
+.sync-field label { display: block; font-size: 12.5px; font-weight: 800; color: var(--muted); margin: 0 0 6px; letter-spacing: -0.01em; }
+.sync-field label .sync-opt { font-weight: 700; color: var(--muted-2); }
+.sync-input-wrap { display: flex; gap: 8px; align-items: stretch; }
+.sync-input {
+  width: 100%; min-width: 0; min-height: 54px; padding: 13px 14px;
+  border: 1px solid var(--line-strong); border-radius: 13px;
+  background: rgba(0, 0, 0, 0.3); color: var(--text);
+  font-size: 15px; letter-spacing: 0.01em;
+}
+.sync-input::placeholder { color: #5a6780; font-size: 13.5px; }
+.sync-input:focus { outline: 2px solid rgba(124, 140, 255, 0.55); outline-offset: 1px; border-color: var(--accent); }
+.sync-eye { flex: 0 0 auto; min-height: 54px; min-width: 66px; padding: 0 14px; font-size: 14px; }
+.sync-btn { min-height: 56px; font-size: 15px; border-radius: 14px; }
+.sync-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.sync-actions .sync-btn { flex: 1 1 0; min-width: 0; }
+.sync-note { margin: 12px 0 0; font-size: 11.5px; line-height: 1.7; color: var(--muted-2); }
+.sync-note b { color: var(--muted); font-weight: 700; }
+@media (max-width: 430px) {
+  .sync-actions .sync-btn { flex: 1 1 100%; }
+  .sync-stat { font-size: 11.5px; padding: 6px 10px; }
+}
 .lib-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 .lib-head .input { flex: 1 1 220px; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
@@ -2242,6 +2292,33 @@ body { overflow-x: clip; }
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
 
+    <div class="card sync-box" id="syncPanel" role="group" aria-label="기기 간 동기화">
+      <div class="sync-head">
+        <div class="sync-title"><span aria-hidden="true">☁️</span> 기기 간 동기화</div>
+        <span class="sync-stat" id="syncStat" role="status" aria-live="polite">연결 안 됨</span>
+      </div>
+      <p class="sync-desc">학습 진도와 기록을 <b>비공개(Secret) GitHub Gist</b> 한 곳에 저장해, 폰과 PC에서 같은 진도로 이어서 공부할 수 있어요.</p>
+      <a class="btn sync-token-link" id="syncTokenLink" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Cadence-Lang-Sync" target="_blank" rel="noopener">Gist 전용 토큰 바로 발급하기 ↗</a>
+      <div class="sync-field">
+        <label for="syncToken">GitHub 토큰</label>
+        <div class="sync-input-wrap">
+          <input class="sync-input" id="syncToken" type="password" placeholder="ghp_… 또는 github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="GitHub 토큰">
+          <button class="btn sync-eye" id="syncEye" type="button" aria-label="토큰 보기">보기</button>
+        </div>
+      </div>
+      <div class="sync-field">
+        <label for="syncGist">Gist ID <span class="sync-opt">(두 번째 기기에서만)</span></label>
+        <input class="sync-input" id="syncGist" placeholder="비워 두면 새 비공개 Gist를 만들어요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Gist ID">
+      </div>
+      <button class="btn primary sync-btn wide" id="syncConnect">연결하고 동기화</button>
+      <div class="sync-actions">
+        <button class="btn sync-btn" id="syncNow">지금 동기화</button>
+        <button class="btn sync-btn" id="syncCopy">Gist ID 복사</button>
+        <button class="btn ghost sync-btn" id="syncOff">연결 해제</button>
+      </div>
+      <p class="sync-note">토큰과 Gist ID는 이 브라우저(localStorage <b>cadence-sync-v1</b>)에만 저장되고, 백업 파일(JSON)에는 들어가지 않아요. 두 번째 기기에서는 위 Gist ID를 그대로 붙여 넣으면 돼요.</p>
+    </div>
+
     <div class="lib-head">
       <input class="input" id="libSearch" placeholder="문장·뜻·태그·영상으로 검색" autocomplete="off">
       <select class="select gap-select" id="libSort" aria-label="정렬">
@@ -2664,6 +2741,7 @@ body { overflow-x: clip; }
         lastBackupAt: state.lastBackupAt || 0,
         savedAt: Date.now()
       }));
+      syncStoreHook();          // 실제 기록이 바뀌면 1.5초 뒤 비공개 Gist로 올린다
       return true;
     } catch (e) {
       toast("저장 공간에 기록하지 못했어요. 시크릿 모드인지 확인해 주세요.");
@@ -10339,6 +10417,557 @@ body { overflow-x: clip; }
     };
     reader.onerror = function () { toast("파일을 읽지 못했어요."); };
     reader.readAsText(file);
+  }
+
+  /* =========================================================
+     기기 간 동기화 — 비공개(Secret) GitHub Gist (cadence-sync-v1)
+
+     · 학습 진도만 오간다. 토큰과 Gist ID는 'cadence-sync-v1'에만 저장되고
+       백업 JSON·Gist 내용·화면 어디에도 토큰이 실리지 않는다.
+     · 기록마다 '바뀐 시각(mt)'을 남겨, 두 기기에서 따로 공부해도
+       나중에 바뀐 쪽이 이기고 학습량(reps)은 줄지 않는다(합치기).
+     · 기본 단어·문법 묶음은 각 기기가 이미 갖고 있으므로 진도만 주고받는다.
+     ========================================================= */
+  var SYNC_KEY = "cadence-sync-v1";
+  var SYNC_API = "https://api.github.com/gists";
+  var SYNC_FILE = "cadence-lang-sync.json";
+  var SYNC_DESC = "Cadence Lang 학습 진도 (비공개 자동 동기화)";
+  var SYNC_PROG = ["reps", "interval", "ef", "lapses", "due", "lastReviewed"];
+
+  var SC = syncCfgLoad();
+  var syncSigPrev = null;
+  var syncTimer = null;
+  var syncBusy = false;
+  var syncDirty = false;
+  var syncApplying = false;
+  var syncState = "off";
+  var syncMsg = "";
+  var _syncStarterWordIds = null;
+
+  function syncOwn(o, k) { return Object.prototype.hasOwnProperty.call(o || {}, k); }
+
+  function syncCfgLoad() {
+    try {
+      var o = JSON.parse(localStorage.getItem(SYNC_KEY) || "null") || {};
+      return {
+        token: typeof o.token === "string" ? o.token : "",
+        gistId: typeof o.gistId === "string" ? o.gistId : "",
+        mt: (o.mt && typeof o.mt === "object" && !Array.isArray(o.mt)) ? o.mt : {},
+        lastSync: Number(o.lastSync) > 0 ? Number(o.lastSync) : 0
+      };
+    } catch (e) {
+      return { token: "", gistId: "", mt: {}, lastSync: 0 };
+    }
+  }
+  function syncCfgSave() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(SC)); } catch (e) {} }
+  function syncOn() { return !!(SC.token && SC.gistId); }
+
+  /* -------- 기록별 서명: 무엇이 바뀌었는지(지운 것 포함) 시각으로 남긴다 -------- */
+  function syncSigOf(s) {
+    var out = {}, i, k;
+    var cards = (s && s.cards) || [], words = (s && s.words) || [], grammar = (s && s.grammar) || [];
+    for (i = 0; i < cards.length; i++) if (cards[i] && cards[i].id) out["cards:" + cards[i].id] = JSON.stringify(cards[i]);
+    for (i = 0; i < words.length; i++) if (words[i] && words[i].id) out["words:" + words[i].id] = JSON.stringify(words[i]);
+    for (i = 0; i < grammar.length; i++) if (grammar[i] && grammar[i].id) out["grammar:" + grammar[i].id] = JSON.stringify(grammar[i]);
+    var logs = [["dailyLog", s && s.dailyLog], ["wordLog", s && s.wordLog], ["grammarLog", s && s.grammarLog]];
+    for (i = 0; i < logs.length; i++) {
+      var map = logs[i][1] || {};
+      for (k in map) if (syncOwn(map, k)) out[logs[i][0] + ":" + k] = JSON.stringify(map[k]);
+    }
+    var hints = (s && s.hints) || {};
+    for (k in hints) if (syncOwn(hints, k)) out["hints:" + k] = JSON.stringify(hints[k]);
+    var ms = (s && s.milestones) || {};
+    for (k in ms) if (syncOwn(ms, k)) out["milestones:" + k] = String(ms[k]);
+    if (s && s.reviewDay) out.reviewDay = JSON.stringify(s.reviewDay);
+    return out;
+  }
+  function syncSig() { return syncSigOf(state); }
+
+  function syncTouchChanged() {
+    var t = Date.now(), sig = syncSig(), k, dirty = false;
+    if (!syncSigPrev) { syncSigPrev = sig; return false; }
+    for (k in sig) if (syncOwn(sig, k) && syncSigPrev[k] !== sig[k]) { SC.mt[k] = t; dirty = true; }
+    for (k in syncSigPrev) if (syncOwn(syncSigPrev, k) && !(k in sig)) { SC.mt[k] = t; dirty = true; }
+    syncSigPrev = sig;
+    if (dirty) syncCfgSave();
+    return dirty;
+  }
+  // saveStore()에서 부른다 — 실제 기록이 바뀔 때만 1.5초 뒤 올린다
+  function syncStoreHook() {
+    if (syncApplying || !syncOn()) return;
+    try { if (syncTouchChanged()) syncQueue(); } catch (e) {}
+  }
+
+  /* -------- 상태 문구 -------- */
+  function syncAgo(ts) {
+    if (!ts) return "아직 없음";
+    var d = Math.max(0, Date.now() - ts);
+    if (d < 60000) return "방금 전";
+    if (d < 3600000) return Math.floor(d / 60000) + "분 전";
+    if (d < 86400000) return Math.floor(d / 3600000) + "시간 전";
+    var dd = new Date(ts);
+    return (dd.getMonth() + 1) + "월 " + dd.getDate() + "일";
+  }
+  function syncStatText() {
+    if (!syncOn()) return syncState === "err" ? "연결 실패" : "연결 안 됨";
+    if (syncState === "busy") return "동기화 중…";
+    if (syncState === "err") return "동기화 오류";
+    return "마지막 동기화 " + syncAgo(SC.lastSync);
+  }
+  function syncSetState(st, msg) { syncState = st; syncMsg = msg || ""; syncRender(); }
+  function syncRender() {
+    var stat = el("syncStat");
+    if (stat) {
+      stat.textContent = syncStatText();
+      stat.className = "sync-stat" + (syncOn() ? (syncState === "busy" ? " busy" : syncState === "err" ? " err" : " on") : "");
+      stat.title = (syncState === "err" && syncMsg) ? syncMsg : (syncOn() ? "고친 기록이 있으면 1.5초 뒤 자동으로 올라가요" : "");
+    }
+    var panel = el("syncPanel");
+    if (panel && panel.classList) panel.classList.toggle("on", syncOn());
+    var tok = el("syncToken");
+    if (tok && document.activeElement !== tok) tok.value = SC.token || "";
+    var gid = el("syncGist");
+    if (gid && document.activeElement !== gid) gid.value = SC.gistId || "";
+  }
+
+  /* -------- 오가는 기록(payload) -------- */
+  function syncStarterWordIds() {
+    if (_syncStarterWordIds) return _syncStarterWordIds;
+    var m = {}, i;
+    for (i = 0; i < STARTER_WORDS.length; i++) {
+      if (STARTER_WORDS[i] && STARTER_WORDS[i].id) m[String(STARTER_WORDS[i].id)] = true;
+    }
+    _syncStarterWordIds = m;
+    return m;
+  }
+  function syncProgressOnly(rec, withMissed) {
+    var o = { id: String(rec.id) }, i, f;
+    for (i = 0; i < SYNC_PROG.length; i++) {
+      f = SYNC_PROG[i];
+      if (rec[f] != null) o[f] = Number(rec[f]) || 0;
+    }
+    o.mastered = !!rec.mastered;
+    if (withMissed) o.missed = !!rec.missed;
+    return o;
+  }
+  function syncPayload() {
+    var st = {
+      cards: state.cards,
+      dailyLog: state.dailyLog || {},
+      words: [],
+      wordLog: state.wordLog || {},
+      wordsSeedVersion: state.wordsSeedVersion || 0,
+      grammar: [],
+      grammarLog: state.grammarLog || {},
+      reviewDay: state.reviewDay || null,
+      hints: state.hints || {},
+      milestones: state.milestones || {}
+    };
+    var wids = syncStarterWordIds(), i, w;
+    for (i = 0; i < state.words.length; i++) {
+      w = state.words[i];
+      st.words.push(w && wids[w.id] ? syncProgressOnly(w, false) : w);
+    }
+    for (i = 0; i < state.grammar.length; i++) st.grammar.push(syncProgressOnly(state.grammar[i], true));
+    return { app: "cadence-lang", v: 1, updatedAt: new Date().toISOString(), state: st, mt: SC.mt || {} };
+  }
+
+  /* -------- 합치기: 나중에 바뀐 쪽이 이기고, 학습량은 줄지 않는다 -------- */
+  function syncMtPick(lmt, rmt, k) {
+    var a = Number(lmt[k]) || 0, b = Number(rmt[k]) || 0;
+    return a === b ? 0 : (a > b ? 1 : -1);   // 1 = 이 기기가 더 최근, -1 = 저쪽이 더 최근
+  }
+  function syncMtMerge(lmt, rmt) {
+    var out = {}, k;
+    for (k in lmt) if (syncOwn(lmt, k)) out[k] = Number(lmt[k]) || 0;
+    for (k in rmt) if (syncOwn(rmt, k)) out[k] = Math.max(out[k] || 0, Number(rmt[k]) || 0);
+    return out;
+  }
+  // 같은 시각일 때 더 많이 학습한 쪽 — 두 기기가 같은 답을 내도록 값만 보고 고른다
+  function syncNewer(a, b) {
+    var la = Number(a.lastReviewed) || 0, lb = Number(b.lastReviewed) || 0;
+    if (la !== lb) return la > lb ? a : b;
+    var ra = Number(a.reps) || 0, rb = Number(b.reps) || 0;
+    if (ra !== rb) return ra > rb ? a : b;
+    return JSON.stringify(a) >= JSON.stringify(b) ? a : b;
+  }
+  function syncMergeRec(a, b, k, lmt, rmt) {
+    var side = syncMtPick(lmt, rmt, k);
+    var content = (side === -1) ? b : a;       // 내용(문장·뜻·보기·해설)은 나중에 고친 쪽
+    var prog = syncNewer(a, b);                // 진도는 더 많이 한 쪽
+    var m = JSON.parse(JSON.stringify(content)), i, f;
+    for (i = 0; i < SYNC_PROG.length; i++) {
+      f = SYNC_PROG[i];
+      if (prog[f] != null) m[f] = prog[f];
+    }
+    m.reps = Math.max(Number(a.reps) || 0, Number(b.reps) || 0);
+    m.lapses = Math.max(Number(a.lapses) || 0, Number(b.lapses) || 0);
+    m.mastered = side === 0 ? !!(a.mastered || b.mastered) : !!content.mastered;
+    if (a.missed !== undefined || b.missed !== undefined) m.missed = !!(a.missed || b.missed);
+    return m;
+  }
+  function syncMergeProgress(a, b, k, lmt, rmt) {
+    var side = syncMtPick(lmt, rmt, k);
+    var src = (side === -1) ? b : (side === 1 ? a : syncNewer(a, b));
+    var m = JSON.parse(JSON.stringify(a)), i, f;
+    for (i = 0; i < SYNC_PROG.length; i++) {
+      f = SYNC_PROG[i];
+      if (src[f] != null) m[f] = Number(src[f]) || 0;
+    }
+    m.reps = Math.max(Number(a.reps) || 0, Number(b.reps) || 0);
+    m.lapses = Math.max(Number(a.lapses) || 0, Number(b.lapses) || 0);
+    m.mastered = side === 0 ? !!(a.mastered || b.mastered) : !!src.mastered;
+    if (a.missed !== undefined || b.missed !== undefined) m.missed = !!(a.missed || b.missed);
+    return m;
+  }
+  function syncMergeList(localList, remoteList, name, fullFn, allowPartial, lmt, rmt) {
+    var R = {}, P = {}, i, id, k, out = [], seen = {};
+    for (i = 0; i < remoteList.length; i++) {
+      var raw = remoteList[i];
+      if (!raw || !raw.id) continue;
+      id = String(raw.id);
+      var f = fullFn(raw);
+      if (f) R[id] = f;
+      else if (allowPartial && raw.lastReviewed !== undefined) P[id] = raw;
+    }
+    for (i = 0; i < localList.length; i++) {
+      id = String(localList[i].id);
+      k = name + ":" + id;
+      if (R[id]) { out.push(syncMergeRec(localList[i], R[id], k, lmt, rmt)); seen[id] = 1; continue; }
+      if (P[id]) { out.push(syncMergeProgress(localList[i], P[id], k, lmt, rmt)); seen[id] = 1; continue; }
+      if (syncMtPick(lmt, rmt, k) === -1) continue;    // 저쪽에서 지운 기록 — 되살리지 않는다
+      out.push(localList[i]);
+    }
+    for (id in R) {
+      if (!syncOwn(R, id) || seen[id]) continue;
+      if (syncMtPick(lmt, rmt, name + ":" + id) === 1) continue;   // 이 기기에서 지운 기록
+      out.push(R[id]);
+    }
+    return out;
+  }
+  function syncMergeLog(localLog, remoteLog) {
+    var out = {}, k, i, a, v;
+    localLog = localLog || {}; remoteLog = remoteLog || {};
+    for (k in localLog) if (syncOwn(localLog, k) && Array.isArray(localLog[k])) out[k] = localLog[k].slice();
+    for (k in remoteLog) {
+      if (!syncOwn(remoteLog, k) || !Array.isArray(remoteLog[k])) continue;
+      a = out[k];
+      if (!a) { out[k] = remoteLog[k].slice(); continue; }
+      for (i = 0; i < remoteLog[k].length; i++) {
+        v = String(remoteLog[k][i]);
+        if (a.indexOf(v) < 0) a.push(v);
+      }
+    }
+    return out;
+  }
+  function syncMergeHints(localH, remoteH) {
+    var out = {}, k;
+    for (k in localH) if (syncOwn(localH, k)) out[k] = localH[k];
+    for (k in remoteH) {
+      if (!syncOwn(remoteH, k)) continue;
+      if (!out[k]) { out[k] = remoteH[k]; continue; }
+      if ((Number(remoteH[k] && remoteH[k].at) || 0) > (Number(out[k] && out[k].at) || 0)) out[k] = remoteH[k];
+    }
+    return out;
+  }
+  function syncMergeMilestones(localM, remoteM) {
+    var inc = sanitizeMilestones(remoteM), out = {}, k;
+    for (k in localM) if (syncOwn(localM, k)) out[k] = localM[k];
+    for (k in inc) if (syncOwn(inc, k)) out[k] = out[k] ? Math.min(out[k], inc[k]) : inc[k];
+    return out;
+  }
+  function syncMergeReviewDay(localRD, remoteRD) {
+    var rd = (localRD && localRD.day) ? localRD : null;
+    var rr = (remoteRD && remoteRD.day) ? remoteRD : null;
+    var max = function (a, b) { return Math.max(Number(a) || 0, Number(b) || 0); };
+    if (!rr) return rd;
+    if (!rd) return rr;
+    if (rd.day === rr.day) {
+      return { day: rd.day, words: max(rd.words, rr.words), grammar: max(rd.grammar, rr.grammar), sentences: max(rd.sentences, rr.sentences) };
+    }
+    return String(rr.day) > String(rd.day) ? rr : rd;
+  }
+
+  // 원격 기록을 이 기기 상태에 합친다. 바뀐 것이 있으면 true
+  function syncApplyRemote(remote) {
+    if (!remote || !remote.state) return { changed: false, added: 0 };
+    var st = remote.state || {};
+    var rmt = (remote.mt && typeof remote.mt === "object" && !Array.isArray(remote.mt)) ? remote.mt : {};
+    var snap = function () {
+      return JSON.stringify([state.cards, state.words, state.grammar, state.dailyLog, state.wordLog, state.grammarLog, state.hints, state.milestones, state.reviewDay]);
+    };
+    var before = snap(), cardsBefore = state.cards.length;
+    var lmt = syncMtMerge(SC.mt || {}, rmt);   // 앞으로 쓸 시각표
+    var localMt = SC.mt || {};                  // 결정에 쓰는 것은 별합 전의 이 기기 시각표
+    syncApplying = true;
+    try {
+      state.cards = syncMergeList(state.cards, Array.isArray(st.cards) ? st.cards : [], "cards", normalizeCard, false, localMt, rmt);
+      state.words = syncMergeList(state.words, Array.isArray(st.words) ? st.words : [], "words",
+        // 내용이 오면 그대로, 진도만 오면 이 기기의 단어에 얹는다
+        function (raw) { return (raw && raw.word) ? normalizeWord(raw) : null; }, true, localMt, rmt);
+      state.grammar = syncMergeList(state.grammar, Array.isArray(st.grammar) ? st.grammar : [], "grammar",
+        function (raw) { return (raw && raw.prompt) ? normalizeQuestion(raw) : null; }, true, localMt, rmt);
+      state.dailyLog = syncMergeLog(state.dailyLog, st.dailyLog);
+      state.wordLog = syncMergeLog(state.wordLog, st.wordLog);
+      state.grammarLog = syncMergeLog(state.grammarLog, st.grammarLog);
+      state.hints = syncMergeHints(state.hints || {}, sanitizeHints(st.hints));
+      state.milestones = syncMergeMilestones(state.milestones || {}, st.milestones);
+      state.reviewDay = syncMergeReviewDay(state.reviewDay, st.reviewDay);
+      if (Number(st.wordsSeedVersion) > Number(state.wordsSeedVersion || 0)) state.wordsSeedVersion = Number(st.wordsSeedVersion);
+      SC.mt = lmt;
+      syncCfgSave();
+      saveStore();                        // syncApplying=true — 여기서는 자동 올리기가 돌지 않는다
+    } finally {
+      syncApplying = false;
+    }
+    syncSigPrev = syncSig();
+    var changed = snap() !== before;
+    return { changed: changed, added: state.cards.length - cardsBefore };
+  }
+
+  /* -------- GitHub API -------- */
+  function syncHeaders(token) {
+    return {
+      "Authorization": "Bearer " + token,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28"
+    };
+  }
+  function syncApi(url, token, opt) {
+    return fetch(url, Object.assign({ headers: syncHeaders(token) }, opt || {})).then(function (r) {
+      if (r.ok) return r.json();
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        var err = new Error((j && j.message) ? j.message : ("HTTP " + r.status));
+        err.status = r.status;
+        throw err;
+      });
+    }, function () {
+      var err = new Error("네트워크에 연결할 수 없어요");
+      err.net = true;
+      throw err;
+    });
+  }
+  function syncFileBody(content) {
+    var files = {};
+    files[SYNC_FILE] = { content: content };
+    return files;
+  }
+  function syncCreate(token, payload) {
+    var body = JSON.stringify({ description: SYNC_DESC, public: false, files: syncFileBody(JSON.stringify(payload)) });
+    return syncApi(SYNC_API, token, { method: "POST", body: body }).then(function (j) { return j && j.id; });
+  }
+  function syncParsePay(raw) {
+    if (!raw) return null;
+    var o = null;
+    try { o = JSON.parse(raw); } catch (e) {
+      throw new Error("Gist의 동기화 파일을 읽지 못했어요");
+    }
+    return (o && o.state) ? o : null;
+  }
+  function syncPull(token, gid) {
+    return syncApi(SYNC_API + "/" + encodeURIComponent(gid), token).then(function (j) {
+      var f = j && j.files && j.files[SYNC_FILE];
+      if (!f) return null;                       // 아직 이 앱의 기록이 없는 Gist
+      if (f.truncated && f.raw_url) {
+        return fetch(f.raw_url, { headers: syncHeaders(token) }).then(function (r) {
+          if (!r.ok) throw new Error("Gist 기록을 내려받지 못했어요");
+          return r.text();
+        }).then(syncParsePay);
+      }
+      return syncParsePay(f.content || "");
+    });
+  }
+  function syncPush(token, gid, payload) {
+    var body = JSON.stringify({ files: syncFileBody(JSON.stringify(payload)) });
+    return syncApi(SYNC_API + "/" + encodeURIComponent(gid), token, { method: "PATCH", body: body });
+  }
+  function syncErrText(e) {
+    if (!e) return "알 수 없는 오류가 났어요";
+    if (e.net) return "네트워크에 연결할 수 없어요";
+    if (e.status === 401) return "토큰이 올바르지 않거나 만료됐어요";
+    if (e.status === 403) return "권한이 부족해요 · gist 권한이 있는 토큰인지 확인해 주세요";
+    if (e.status === 404) return "Gist를 찾을 수 없어요 · Gist ID를 확인해 주세요";
+    if (e.status === 422) return "Gist 형식이 올바르지 않아요";
+    return "동기화하지 못했어요" + (e.message ? " (" + e.message + ")" : "");
+  }
+
+  /* -------- 화면 맞추기 -------- */
+  function syncRefresh() {
+    try { renderLibrary(); } catch (e) {}
+    try { renderStudyLog(); } catch (e) {}
+    try { renderVocab(); } catch (e) {}
+    try { renderGrammarTab(true); } catch (e) {}
+    try { updateDueBadge(); } catch (e) {}
+    try { refreshReviewCounts(false); } catch (e) {}
+    try { refreshReviewStart(); } catch (e) {}
+    try { if (rvSub === "grammar") grr.render(true); } catch (e) {}
+    try { if (rvSub === "words") rws.render(true); } catch (e) {}
+    try { updateBackupStatus(); } catch (e) {}
+  }
+
+  /* -------- 동기화 동작 -------- */
+  function syncQueue() {
+    if (!syncOn()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () { syncTimer = null; syncRunPush(false); }, 1500);   // 1.5초 모아서 한 번
+  }
+  function syncRunPush(silent) {
+    if (!syncOn()) return Promise.resolve();
+    if (syncBusy) { syncDirty = true; return Promise.resolve(); }
+    syncBusy = true;
+    syncSetState("busy");
+    return syncPush(SC.token, SC.gistId, syncPayload()).then(function () {
+      SC.lastSync = Date.now(); syncCfgSave(); syncSetState("ok");
+    }).catch(function (e) {
+      syncSetState("err", syncErrText(e));
+      if (!silent) toast("⚠️ 동기화 오류 · " + syncErrText(e));
+    }).then(function () {
+      syncBusy = false;
+      if (syncDirty) { syncDirty = false; syncQueue(); }
+    });
+  }
+  function syncConnect() {
+    var tokEl = el("syncToken"), gidEl = el("syncGist"), btn = el("syncConnect");
+    var token = ((tokEl && tokEl.value) || "").trim() || SC.token;
+    var gid = ((gidEl && gidEl.value) || "").trim();
+    if (!token) {
+      toast("GitHub 토큰을 먼저 넣어 주세요.");
+      if (tokEl) { try { tokEl.focus(); } catch (e) {} }
+      return;
+    }
+    if (syncBusy) { toast("지금 동기화 중이에요. 잠시만 기다려 주세요."); return; }
+    var prev = { token: SC.token, gistId: SC.gistId, lastSync: SC.lastSync };
+    var label = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = "연결하는 중…"; }
+    syncBusy = true;
+    syncSetState("busy");
+    var p;
+    if (!gid) {
+      // 토큰만 넣으면 비공개(Secret) Gist를 한 번에 만든다
+      p = syncCreate(token, syncPayload()).then(function (id) {
+        if (!id) throw new Error("Gist ID를 받지 못했어요");
+        SC.token = token; SC.gistId = id; SC.lastSync = Date.now();
+        syncCfgSave(); syncSigPrev = syncSig(); syncSetState("ok");
+        toast("비공개 Gist를 만들고 지금까지의 진도를 올렸어요.");
+      });
+    } else {
+      // 두 번째 기기: Gist ID로 내려받아 합친 뒤 올린다
+      p = syncPull(token, gid).then(function (remote) {
+        SC.token = token; SC.gistId = gid;
+        syncCfgSave();
+        var res = remote ? syncApplyRemote(remote) : { changed: false, added: 0 };
+        if (res.changed) syncRefresh();
+        return syncPush(token, gid, syncPayload()).then(function () {
+          SC.lastSync = Date.now(); syncCfgSave(); syncSetState("ok");
+          toast(remote ? "이 기기 기록과 Gist 기록을 합쳐 저장했어요." : "이 Gist에 Cadence Lang 기록을 새로 넣었어요.");
+        });
+      });
+    }
+    p.catch(function (e) {
+      // 실패한 조합은 남기지 않는다(자동 동기화가 계속 실패하지 않도록)
+      SC.token = prev.token; SC.gistId = prev.gistId; SC.lastSync = prev.lastSync;
+      syncCfgSave();
+      syncSetState("err", syncErrText(e));
+      toast("⚠️ " + syncErrText(e));
+    }).then(function () {
+      syncBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = label || "연결하고 동기화"; }
+      syncRender();
+    });
+  }
+  function syncNowManual() {
+    if (!syncOn()) { toast("먼저 GitHub 토큰을 넣고 연결해 주세요."); return; }
+    if (syncBusy) { toast("지금 동기화 중이에요."); return; }
+    clearTimeout(syncTimer); syncTimer = null;
+    syncBusy = true;
+    syncSetState("busy");
+    syncPull(SC.token, SC.gistId).then(function (remote) {
+      var res = remote ? syncApplyRemote(remote) : { changed: false };
+      if (res.changed) syncRefresh();
+      return syncPush(SC.token, SC.gistId, syncPayload()).then(function () {
+        SC.lastSync = Date.now(); syncCfgSave(); syncSetState("ok");
+        toast(res.changed ? "Gist 기록과 합쳐 저장했어요." : "이미 최신 상태예요.");
+      });
+    }).catch(function (e) {
+      syncSetState("err", syncErrText(e));
+      toast("⚠️ " + syncErrText(e));
+    }).then(function () {
+      syncBusy = false;
+      if (syncDirty) { syncDirty = false; syncQueue(); }
+    });
+  }
+  function syncAutoStart() {
+    if (!syncOn()) { syncRender(); return; }
+    if (syncBusy) return;
+    syncBusy = true;
+    syncSetState("busy");
+    syncPull(SC.token, SC.gistId).then(function (remote) {
+      var res = remote ? syncApplyRemote(remote) : { changed: false };
+      if (res.changed) syncRefresh();
+      if (res.changed || !remote) {
+        return syncPush(SC.token, SC.gistId, syncPayload()).then(function () {
+          SC.lastSync = Date.now(); syncCfgSave();
+        });
+      }
+    }).then(function () {
+      syncSetState("ok");
+    }).catch(function (e) {
+      syncSetState("err", syncErrText(e));
+    }).then(function () {
+      syncBusy = false;
+      if (syncDirty) { syncDirty = false; syncQueue(); }
+    });
+  }
+  function syncCopyId() {
+    if (!SC.gistId) { toast("아직 Gist가 없어요. 먼저 연결해 주세요."); return; }
+    var gidEl = el("syncGist");
+    var done = function () { toast("Gist ID를 복사했어요. 두 번째 기기에 붙여 넣으세요."); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(SC.gistId).then(done, function () {
+        if (gidEl) { gidEl.value = SC.gistId; try { gidEl.select(); } catch (e) {} }
+        toast("Gist ID를 선택했어요 — 길게 눌러 복사해 주세요.");
+      });
+    } else if (gidEl) {
+      gidEl.value = SC.gistId;
+      try { gidEl.select(); } catch (e) {}
+      toast("Gist ID를 선택했어요 — 길게 눌러 복사해 주세요.");
+    }
+  }
+  function syncDisconnect() {
+    if (!SC.token && !SC.gistId) { toast("연결된 동기화가 없어요."); return; }
+    var ok = window.confirm("기기 간 동기화 연결을 해제할까요?\n\n학습 기록은 이 기기에 그대로 남고, Gist는 지워지지 않아요.");
+    if (!ok) return;
+    clearTimeout(syncTimer); syncTimer = null;
+    SC = { token: "", gistId: "", mt: {}, lastSync: 0 };
+    syncCfgSave();
+    syncSigPrev = syncSig();
+    syncState = "off"; syncMsg = "";
+    var tok = el("syncToken"), gid = el("syncGist");
+    if (tok) tok.value = "";
+    if (gid) gid.value = "";
+    syncRender();
+    toast("연결을 해제했어요. 학습 기록은 이 기기에 그대로 있어요.");
+  }
+
+  function initSync() {
+    var tok = el("syncToken"), eye = el("syncEye");
+    if (eye && tok) eye.addEventListener("click", function () {
+      var show = tok.type === "password";
+      tok.type = show ? "text" : "password";
+      eye.textContent = show ? "숨기기" : "보기";
+      eye.setAttribute("aria-label", show ? "토큰 숨기기" : "토큰 보기");
+    });
+    if (el("syncConnect")) el("syncConnect").addEventListener("click", syncConnect);
+    if (el("syncNow")) el("syncNow").addEventListener("click", syncNowManual);
+    if (el("syncCopy")) el("syncCopy").addEventListener("click", syncCopyId);
+    if (el("syncOff")) el("syncOff").addEventListener("click", syncDisconnect);
+    if (tok) tok.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); syncConnect(); } });
+    var gidEl = el("syncGist");
+    if (gidEl) gidEl.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); syncConnect(); } });
+    syncSigPrev = syncSig();
+    syncRender();
+    syncAutoStart();
+    setInterval(function () { if (syncOn() && syncState !== "busy") syncRender(); }, 30000);
   }
 
   /* =========================================================
@@ -21873,6 +22502,7 @@ body { overflow-x: clip; }
     renderVocab();
     renderGrammarTab();
     updateDueBadge();
+    try { initSync(); } catch (e) {}
     try { rvSetSub(rvSub || "words"); } catch (e) {}
     refreshReviewStart();
     syncPlayButton();

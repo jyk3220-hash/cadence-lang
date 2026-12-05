@@ -10440,6 +10440,7 @@ body { overflow-x: clip; }
   var syncBusy = false;
   var syncDirty = false;
   var syncApplying = false;
+  var syncNeedSig = false;
   var syncState = "off";
   var syncMsg = "";
   var _syncStarterWordIds = null;
@@ -10492,10 +10493,12 @@ body { overflow-x: clip; }
     if (dirty) syncCfgSave();
     return dirty;
   }
-  // saveStore()에서 부른다 — 실제 기록이 바뀔 때만 1.5초 뒤 올린다
+  // saveStore()에서 부른다 — 실제 기록이 바뀌었는지는 1.5초 뒤 올리기 직전에 한 번만 본다
+  // (매 저장마다 전체 서명을 만들면 모바일에서 평가가 느려질 수 있어 이렇게 미룬다)
   function syncStoreHook() {
     if (syncApplying || !syncOn()) return;
-    try { if (syncTouchChanged()) syncQueue(); } catch (e) {}
+    syncNeedSig = true;
+    syncQueue();
   }
 
   /* -------- 상태 문구 -------- */
@@ -10814,6 +10817,7 @@ body { overflow-x: clip; }
   function syncRunPush(silent) {
     if (!syncOn()) return Promise.resolve();
     if (syncBusy) { syncDirty = true; return Promise.resolve(); }
+    if (syncNeedSig) { try { syncTouchChanged(); } catch (e) {} syncNeedSig = false; }
     syncBusy = true;
     syncSetState("busy");
     return syncPush(SC.token, SC.gistId, syncPayload()).then(function () {
@@ -10878,6 +10882,7 @@ body { overflow-x: clip; }
   function syncNowManual() {
     if (!syncOn()) { toast("먼저 GitHub 토큰을 넣고 연결해 주세요."); return; }
     if (syncBusy) { toast("지금 동기화 중이에요."); return; }
+    if (syncNeedSig) { try { syncTouchChanged(); } catch (e) {} syncNeedSig = false; }
     clearTimeout(syncTimer); syncTimer = null;
     syncBusy = true;
     syncSetState("busy");

@@ -361,6 +361,16 @@ def main():
             fail("[a] Gist 내용에 토큰이 들어갔다")
         else:
             ok("Gist 내용에 토큰 없음")
+        # Gist ID 복사
+        click(page, "#syncCopy")
+        page.wait_for_timeout(600)
+        tcopy = page.inner_text("#toast") if page.query_selector("#toast") else ""
+        if "복사" not in tcopy:
+            fail(f"[a] Gist ID 복사 안내가 없다: {tcopy!r}")
+        else:
+            ok("Gist ID 복사 → 안내")
+        if (local(page, "cadence-sync-v1") or {}).get("gistId") != mock.gid:
+            fail("[a] 복사 뒤 Gist ID 입력칸이 비었다")
         cfg = local(page, "cadence-sync-v1") or {}
         if cfg.get("token") != TOKEN or not cfg.get("gistId"):
             fail(f"[a] cadence-sync-v1 설정이 남지 않았다: {cfg}")

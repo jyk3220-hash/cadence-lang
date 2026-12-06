@@ -190,11 +190,18 @@ def main():
                        f"{max(r['miniRight'] for r in rows)} ≤ {rows[0]['rowRight']})")
                 bad_span = [r for r in rows
                             if r["spanRight"] is None or r["spanRight"] > r["rowRight"] + 1
-                            or r["spanOv"] != "hidden" or r["spanWS"] != "nowrap"]
+                            or r["spanOv"] != "hidden"]
                 if bad_span:
                     fail(f"[{tag}] 부제 줄이 행 밖으로 샌다: {bad_span[0]['title']!r} {bad_span[0]}")
                 else:
-                    ok(f"[{tag}] 부제 줄 {len(rows)}개 모두 행 안에서 잘림(nowrap+ellipsis)")
+                    ok(f"[{tag}] 부제 줄 {len(rows)}개 모두 행 안에 갇혀 있음(넘침 hidden)")
+                # 긴 유닛(17~22)의 '학습 0 / 25' 숫자가 잘려 사라지지 않는지 — 두 줄 접기로 보인다
+                nums = page.evaluate("""() => [...document.querySelectorAll('#grUnitList .gr-urow .tt span')]
+                    .map(e => e.textContent.trim()).filter(t => /\/\s*2[0-9]$|\/\s*1[0-9]$/.test(t))""")
+                if not [t for t in nums if "25" in t or "13" in t or "12" in t]:
+                    fail(f"[{tag}] 유닛 부제에서 '학습 x / 25' 같은 수치를 찾지 못했다")
+                else:
+                    ok(f"[{tag}] 부제에 '학습 x / 25·13·12' 수치 유지")
 
             # ---------- 5 · 유닛 고르기 타일 진행 바 ----------
             if page.eval_on_selector("#grUnitPicker", "e=>!e.open"):

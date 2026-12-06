@@ -153,7 +153,7 @@ def store(words):
     return {
         "cards": [], "settings": {"speed": 1, "gap": 1.5, "loop": True},
         "dailyLog": {}, "words": out, "wordLog": {},
-        "wordsSeeded": True, "wordsSeedVersion": 4,
+        "wordsSeeded": True, "wordsSeedVersion": 5,
         "grammar": [], "grammarLog": {}, "grammarSeeded": True,
         "reviewDay": None, "hints": {}, "milestones": {}, "lastBackupAt": 0,
     }

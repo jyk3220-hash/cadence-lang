@@ -87,7 +87,7 @@ def store(cards=None, with_progress=True):
         "words": [WORD, NEW_WORD, NEW_WORD2] if with_progress else [],
         "wordLog": {DAY: [WORD["id"]]} if with_progress else {},
         "wordsSeeded": bool(with_progress),
-        "wordsSeedVersion": 4 if with_progress else 0,
+        "wordsSeedVersion": 5 if with_progress else 0,
         "grammar": [GRAMMAR] if with_progress else [],
         "grammarLog": {DAY: [GRAMMAR_ID]} if with_progress else {},
         "grammarSeeded": bool(with_progress),

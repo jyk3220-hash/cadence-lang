@@ -73,7 +73,7 @@ def build_store():
     STORE = {
         "cards": [], "settings": {"speed": 1, "gap": 1.5, "loop": True},
         "dailyLog": {}, "words": WORDS, "wordLog": {},
-        "wordsSeeded": True, "wordsSeedVersion": 4,
+        "wordsSeeded": True, "wordsSeedVersion": 5,
         "grammar": [], "grammarLog": {}, "grammarSeeded": True,
         "reviewDay": None, "hints": {}, "milestones": {}, "lastBackupAt": 0,
     }
@@ -380,7 +380,7 @@ def main():
             no_overflow(page, tag, "words 목록 6")
             ctx.close()
 
-        # ================= 5. 실제 750단어 묶음(기본 설치) =================
+        # ================= 5. 실제 950단어 묶음(기본 설치) =================
         tag = "seed"
         ctx = browser.new_context(viewport={"width": 360, "height": 640}, is_mobile=True,
                                   has_touch=True, locale="ko-KR", device_scale_factor=1)
@@ -406,7 +406,7 @@ def main():
             fail(f"[{tag}] 기본 묶음에서 평가 뒤: {first!r}→{w2!r} {pos2!r} 완료 {page.inner_text('#vwDue')}")
         else:
             ok(f"기본 묶음: '{first}' 평가 → 다음 새 단어, {pos2}")
-        no_overflow(page, tag, "words 750")
+        no_overflow(page, tag, "words 950")
         page.reload(wait_until="domcontentloaded")
         page.wait_for_timeout(900)
         click(page, '.tab[data-tab="words"]')

@@ -72,7 +72,7 @@ def store(cards=None, daily=None):
         "cards": cards if cards is not None else [CARD],
         "settings": {"speed": 1, "gap": 1.5, "loop": True},
         "dailyLog": daily or {},
-        "words": [], "wordLog": {}, "wordsSeeded": True, "wordsSeedVersion": 4,
+        "words": [], "wordLog": {}, "wordsSeeded": True, "wordsSeedVersion": 5,
         "grammar": [], "grammarLog": {}, "grammarSeeded": True,
         "reviewDay": None, "hints": {}, "milestones": {}, "lastBackupAt": 0,
     }

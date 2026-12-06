@@ -1507,12 +1507,12 @@ kbd {
 .vw-list-card { margin-top: 14px; }
 .vw-listhead { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
 .vw-listhead .input { flex: 1 1 180px; }
-.vw-list { display: grid; gap: 7px; max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
-.vw-item { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.025); }
+.vw-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
+.vw-item { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.025); min-width: 0; }
 .vw-item.cur { border-color: rgba(124, 140, 255, 0.65); background: rgba(124, 140, 255, 0.12); }
 .vw-item .tt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
 .vw-item .tt b { font-size: 14px; font-weight: 750; overflow-wrap: anywhere; }
-.vw-item .tt span { font-size: 12px; color: var(--muted-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-item .tt span { font-size: 12px; color: var(--muted-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .vw-item .bdg { flex: 0 0 auto; font-size: 10.5px; font-weight: 800; padding: 3px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
 .vw-item .bdg.due { border-color: rgba(255, 180, 84, 0.55); color: #ffd9a3; }
 .vw-item .bdg.done { border-color: rgba(61, 220, 151, 0.5); color: #8bf0c4; }
@@ -1658,7 +1658,11 @@ kbd {
 .gr-uq-n { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: rgba(255, 255, 255, 0.1); color: var(--muted); }
 .gr-uq-t { flex: 1 1 auto; min-width: 0; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
 .gr-uq-a { display: block; margin-top: 3px; font-size: 11.5px; color: #8bf0c4; font-weight: 700; }
-.gr-ulist, .gr-unitview-list { display: grid; gap: 7px; }
+.gr-ulist, .gr-unitview-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+/* 유닛 행 안의 진행 바·긴 부제(nowrap)가 카드 오른쪽 테두리를 밀어내지 않게 —
+   그리드 항목의 min-width:auto 때문에 목록 전체가 카드보다 넓어지며 잘리던 문제 */
+.gr-ulist > *, .gr-unitview-list > * { min-width: 0; }
+.gr-mini { max-width: 100%; }
 .gr-unitview-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .gr-unitview-title { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
 .gr-unitview-sub { font-size: 12.5px; color: var(--muted-2); font-weight: 600; }
@@ -1805,9 +1809,13 @@ kbd {
     box-shadow: 0 -16px 34px -20px #000;
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
   }
-  /* 바에 가리지 않게 본문·카드 아래에 여백을 둔다 (가장 높은 바 = 단어장 103px) */
+  /* 하단 고정 바에 가리지 않게 카드 아래에 여백을 둔다 (가장 높은 바 = 단어장 103px) */
   body { padding-bottom: calc(122px + env(safe-area-inset-bottom, 0px)); }
-  .sentence-card, .vw-card, .gr-card, .answer-card, .review-card { padding-bottom: 122px; }
+  .sentence-card, .vw-card, .answer-card, .review-card { padding-bottom: 122px; }
+  /* 문법 문제 카드는 하단 이동 바가 마지막 줄을 덮을 때만 그 높이만큼 비운다.
+     상시 122px 는 문제 카드 아래 큰 빈 공간으로 보였다(2026-12-06 지적) */
+  #grMount .gr-card { padding-bottom: 16px; }
+  body.gr-nav-covers #grMount .gr-card { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   /* 평가 스낵바는 하단 바(2줄짜리 평가 바 포함) 위, 일반 안내 토스트는 그보다 더 위 */
   .undo-toast { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); padding: 8px 8px 8px 13px; gap: 8px; max-width: min(94vw, 460px); }
   .undo-toast .undo-msg { font-size: 13.5px; }
@@ -9917,6 +9925,7 @@ body { overflow-x: clip; }
   function grNavSync() {
     var mount = el("grMount");
     var on = false;
+    var covers = false;
     if (mount && currentTab === "grammar") {
       var card = mount.querySelector(".gr-card");
       var vh = window.innerHeight || 0;
@@ -9925,9 +9934,18 @@ body { overflow-x: clip; }
         var visible = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
         var unit = Math.min(r.height, vh);
         on = unit > 0 && (visible / unit) >= 0.4 && mount.getBoundingClientRect().height > 0;
+        // 카드 마지막 줄이 하단 이동 바 밑으로 들어가는 자리에서만 카드 아래를 바 높이만큼 비운다.
+        // (여백을 뺀 '내용' 아래끝으로 재기 때문에 여백을 넣고 빼도 판정이 흔들리지 않는다)
+        if (on) {
+          var nav = mount.querySelector(".gr-nav");
+          var navH = (nav && getComputedStyle(nav).display !== "none") ? nav.getBoundingClientRect().height : 0;
+          var padB = parseFloat(getComputedStyle(card).paddingBottom) || 0;
+          covers = navH > 0 && (r.bottom - padB) > (vh - navH) + 1;
+        }
       }
     }
     document.body.classList.toggle("gr-q-inview", on);
+    document.body.classList.toggle("gr-nav-covers", covers);
   }
 
   /* 스크롤·크기 변화에 맞춰 두 게이트를 다시 잰다(한 프로임에 한 번) */
@@ -18475,6 +18493,7 @@ body { overflow-x: clip; }
       }
       el("vwWord").textContent = emptyMsg;
       el("vwMeta").textContent = emptySub;
+      el("vwMeta").hidden = false;
       el("vwSayFront").innerHTML = "";
       el("vwMeaning").textContent = "";
       el("vwExample").textContent = "";
@@ -18495,11 +18514,13 @@ body { overflow-x: clip; }
       if (el("vwRatings")) el("vwRatings").style.display = "";
       if (el("vwListenBtn")) el("vwListenBtn").style.display = "";
       el("vwWord").textContent = cur.word;
+      // 카드 앞면에는 난이도만 남긴다. #태그 칩과 학습 상태 배지(새 단어·지금 복습·외움 완료)는
+      // 카드에서 뺐다 — 상태는 아래 목록 배지와 머리말 카운터에서 그대로 확인할 수 있다.
       var meta = [];
       if (cur.level) meta.push(cur.level);
-      if (cur.tags && cur.tags.length) meta.push("#" + cur.tags.join(" #"));
-      meta.push(cur.mastered ? "외움 완료" : (!studiedOnce(cur) ? "새 단어" : (cur.due <= now ? "지금 복습" : "다음 복습 " + dueText(cur, now))));
-      el("vwMeta").textContent = meta.join(" · ");
+      var metaTxt = meta.join(" · ");
+      el("vwMeta").textContent = metaTxt;
+      el("vwMeta").hidden = !metaTxt;
       el("vwSayFront").innerHTML = vwSayButtonsHTML(cur, false);
       var hp = hintPillHTML(cur.id);
       el("vwHintPill").innerHTML = hp;

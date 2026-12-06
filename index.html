@@ -2005,7 +2005,252 @@ body { overflow-x: clip; }
   }
   .pack-card .btn { min-height: 48px; font-size: 16px; }
 }
-</style>
+
+/* ============================================================
+   데스크톱 웹 가독성 (2026-12-06)
+   모니터에서 글씨가 작아 보인다는 요청 → 768px 이상에서만
+   본문·버튼·보조 라벨을 한 단계 키운다.
+   모바일(< 768px)은 이 블록의 영향을 받지 않으므로 픽셀 그대로다.
+   ============================================================ */
+@media (min-width: 768px) {
+  /* --- 기본 --- */
+  body {
+    font-size: 16.5px;
+    line-height: 1.6;
+    letter-spacing: -0.006em;
+  }
+  .wrap { max-width: 1200px; padding: 26px 22px 46px; }
+  .topbar-in { max-width: 1200px; padding: 13px 22px; gap: 16px; }
+  .banner, .topbar-in, .footer { max-width: 1200px; }
+  .card { padding: 22px; }
+  .card.tight { padding: 18px; }
+  .card-title { font-size: 14.5px; letter-spacing: 0.04em; margin-bottom: 14px; }
+  .stack, .grid { gap: 18px; }
+
+  /* --- 상단 브랜드·탭 --- */
+  .logo { width: 36px; height: 36px; font-size: 18px; border-radius: 11px; }
+  .brand-title { font-size: 19px; }
+  .brand-sub { font-size: 13px; }
+  .tabs { padding: 5px; gap: 4px; }
+  .tab { padding: 9px 18px; font-size: 16px; gap: 7px; }
+  .tab .badge { min-width: 22px; height: 22px; padding: 0 7px; font-size: 13px; }
+
+  /* --- 공통 텍스트 --- */
+  .hint { font-size: 14.5px; line-height: 1.62; }
+  .small { font-size: 14px; }
+  .f { font-size: 14px; }
+  .footer { font-size: 13.5px; line-height: 1.7; }
+  .empty { font-size: 15.5px; }
+  .empty b { font-size: 17px; }
+  .help, .help summary { font-size: 14.5px; line-height: 1.7; }
+  .toast { font-size: 15px; padding: 12px 18px; }
+  kbd { font-size: 12.5px; padding: 2px 6px; }
+
+  /* --- 버튼·입력 --- */
+  .btn { font-size: 16px; padding: 11px 17px; min-height: 46px; }
+  .btn.sm { font-size: 14.5px; padding: 8px 12px; min-height: 40px; }
+  .btn.lg { font-size: 17px; padding: 14px 22px; }
+  .btn.icon { width: 44px; height: 44px; }
+  .mini { font-size: 13.5px; padding: 8px 8px; min-width: 44px; }
+  .input, .select, textarea { font-size: 16.5px; }
+  .input.mono { font-size: 15px; }
+  .gap-select { font-size: 14.5px; }
+  .seg-btns button { font-size: 14px; padding: 7px 10px; }
+  .control-label { font-size: 14px; }
+  .switch .lbl { font-size: 15px; }
+  .chip { font-size: 13px; padding: 4px 10px; }
+  .tagchip { font-size: 13.5px; }
+
+  /* --- 쉐도잉: 팩 목록 --- */
+  .pack-hero { padding: 22px; }
+  .pack-hero h2 { font-size: 25px; line-height: 1.32; }
+  .pack-hero p { font-size: 16px; line-height: 1.68; }
+  .pack-grid { gap: 14px; }
+  .pack-card { padding: 20px; gap: 12px; }
+  .pack-emoji { width: 46px; height: 46px; font-size: 22px; border-radius: 14px; }
+  .pack-name { font-size: 17.5px; }
+  .pack-sub { font-size: 14px; }
+  .pack-desc { font-size: 15px; line-height: 1.6; }
+  .pack-meta { font-size: 14px; }
+  .pack-due { font-size: 13px; padding: 4px 10px; }
+
+  /* --- 쉐도잉: 팩 무대 --- */
+  .pack-head { gap: 12px; margin-bottom: 16px; }
+  .pack-head .pack-title { font-size: 18px; }
+  .pack-head .pack-count { font-size: 14.5px; }
+  .pack-head .pack-progress { font-size: 14px; }
+  .pack-ctl { gap: 8px; margin-top: 12px; }
+  .seg-note { font-size: 13.5px; padding: 5px 11px; }
+  .sentence-card .card-title { font-size: 14.5px; }
+  /* 문장(쉐도잉 원문)은 그대로 — 해석만 읽기 좋게 키운다 */
+  .sentence-card .s-line { line-height: 1.5; }
+  .sentence-card .s-meaning { font-size: 16px; line-height: 1.65; }
+  .save-badge { font-size: 14.5px; }
+  .pack-gate-hint { font-size: 14px; }
+  .oneshot .rate { padding: 14px 8px; }
+  .oneshot .rate b { font-size: 16.5px; }
+  .oneshot .rate small { font-size: 13.5px; }
+
+  /* --- 평가 버튼(모름·앎·외움) --- */
+  .rate { padding: 14px 8px 13px; }
+  .rate b { font-size: 16.5px; }
+  .rate small { font-size: 13.5px; }
+  .rate .key { font-size: 12.5px; top: 7px; right: 8px; }
+  .kbd-hint { font-size: 13px; }
+  .kbd-hint b { font-size: 13px; }
+
+  /* --- 문장 목록 --- */
+  .plm-title { font-size: 15.5px; }
+  .plm-meta { font-size: 13.5px; }
+  .plm-note { font-size: 13.5px; }
+  .plm-row { padding: 11px 13px; }
+  .plm-row .n { font-size: 12.5px; min-width: 22px; height: 22px; }
+  .plm-row .t { font-size: 15.5px; }
+  .plm-row .m { font-size: 13.5px; }
+  .plm-row .bdg { font-size: 12.5px; padding: 3px 8px; }
+
+  /* --- 복습 --- */
+  .review-wrap { max-width: 860px; }
+  .rs-num { font-size: 72px; }
+  .rs-unit { font-size: 24px; }
+  .rs-label { font-size: 15px; }
+  .rs-hint { font-size: 14.5px; line-height: 1.6; max-width: 460px; }
+  .review-start .btn { min-width: 220px; }
+  .review-topline { font-size: 14px; }
+  .review-nav .rv-navpos { font-size: 14px; }
+  .seg-card-info { font-size: 14px; }
+  .seg-card-info b { font-size: 13.5px; }
+  .review-seg { font-size: 13px; }
+  .peek-hint { font-size: 15px; }
+  .sentence { font-size: 24px; line-height: 1.5; }
+  /* 쉐도잉 해석 — 원문보다 한 단계 작게, 본문으로 읽히는 크기 */
+  .meaning { font-size: 16.5px; line-height: 1.65; }
+  .review-card { padding: 16px; }
+  .done-stats span { font-size: 13.5px; }
+  .done-stats b { font-size: 27px; }
+
+  /* 복습 하위 탭·언어 필터 */
+  .rv-sub { padding: 5px; }
+  .rv-subbtn { font-size: 15px; padding: 9px 12px; }
+  .rv-subbtn b { font-size: 12.5px; min-width: 22px; height: 20px; }
+  .rv-langbtn { font-size: 14px; padding: 8px 11px; }
+  .rv-note { font-size: 14px; }
+  .goal-pill { font-size: 14px; padding: 5px 12px; }
+  .backlog-nudge { font-size: 14px; }
+  .backlog-nudge .bl-btn { font-size: 13px; padding: 7px 12px; }
+  .hint-pill { font-size: 14px; }
+  .hint-pill .hp-k { font-size: 12.5px; }
+  .hint-offer .hint-chip { font-size: 13.5px; }
+  .hint-offer .hint-input { font-size: 15px; }
+  .undo-toast .undo-msg, .undo-toast .undo-btn { font-size: 14px; }
+  .rv-done-title { font-size: 19px; }
+  .rv-done-sub, .rv-done-sum, .rv-goal { font-size: 14px; }
+
+  /* --- 단어장 --- */
+  .vw-head { margin-bottom: 14px; }
+  .vw-title { font-size: 24px; }
+  .vw-sub { font-size: 14.5px; }
+  .vw-stats { font-size: 14px; gap: 8px; }
+  .vw-pill { padding: 6px 12px; }
+  .vw-deck { font-size: 14.5px; padding: 8px 14px; }
+  .vw-card { padding: 20px; }
+  .vw-progress { font-size: 14px; }
+  .vw-flip { padding: 30px 26px 26px; min-height: 250px; }
+  /* 단어 표제어는 그대로 두고, 뜻·예문·해석을 읽기 좋게 키운다 */
+  .vw-meta { font-size: 14px; }
+  .vw-saybtn { font-size: 14.5px; padding: 9px 14px; }
+  .vw-hint { font-size: 14.5px; }
+  .vw-meaning { font-size: 18px; }
+  .vw-ex { font-size: 16.5px; line-height: 1.65; }
+  .vw-exko { font-size: 16px; line-height: 1.6; }
+  .vw-listen { font-size: 15.5px; }
+  .vw-item { padding: 11px 13px; }
+  .vw-item .tt b { font-size: 16px; }
+  .vw-item .tt span { font-size: 14px; }
+  .vw-item .bdg { font-size: 12.5px; padding: 4px 8px; }
+  .vw-item .acts button { width: 36px; height: 36px; font-size: 15px; }
+  .vw-empty { font-size: 15px; }
+  @media (min-width: 900px) {
+    .vw-flip, .vw-nav, .vw-ratings { max-width: 700px; }
+  }
+
+  /* --- 문법 --- */
+  .gr-qmeta { font-size: 14px; }
+  /* 문제 문장(보기)은 그대로 — 해설·예문·번역만 키운다 */
+  .gr-sentence { line-height: 1.55; padding: 16px 18px; }
+  .gr-options { gap: 9px; margin-top: 14px; }
+  .gr-opt { font-size: 17px; padding: 13px 14px; min-height: 54px; }
+  .gr-opt .k { width: 26px; height: 26px; font-size: 13px; }
+  .gr-explain { padding: 14px 16px; }
+  .gr-result { font-size: 15px; }
+  .gr-why, .gr-rule { font-size: 16px; line-height: 1.65; }
+  .gr-pick { font-size: 15.5px; line-height: 1.65; }
+  .gr-full { font-size: 16.5px; line-height: 1.6; }
+  .gr-kr { font-size: 16px; line-height: 1.6; }
+  .gr-say .vw-saybtn { font-size: 14.5px; }
+  .gr-note { font-size: 13.5px; }
+  .gr-empty { font-size: 15px; }
+  .gr-unitpicker > summary { font-size: 15px; }
+  .gr-unitnow { font-size: 14px; }
+  .gr-unit { padding: 9px 4px 10px; }
+  .gr-unit .n { font-size: 12.5px; }
+  .gr-unit .s {
+    font-size: 13.5px; line-height: 1.25; white-space: normal; text-align: center;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; text-overflow: clip; word-break: keep-all;
+  }
+  .gr-unit .c { font-size: 12.5px; }
+  .gr-uq { padding: 12px 13px; }
+  .gr-uq-n { width: 24px; height: 24px; font-size: 12.5px; }
+  .gr-uq-t { font-size: 15.5px; }
+  .gr-uq-a { font-size: 13.5px; }
+  .gr-unitview-title { font-size: 17px; }
+  .gr-unitview-sub { font-size: 14px; }
+  .gr-unitview-stat { font-size: 13.5px; }
+
+  /* --- 라이브러리 --- */
+  .sl-title { font-size: 13px; }
+  .sl-today { font-size: 15px; }
+  .sl-today b { font-size: 20px; }
+  .sl-tab { font-size: 13.5px; padding: 6px 12px; }
+  .sl-num, .sl-date { font-size: 12.5px; }
+  .sl-chart[data-range="14"] .sl-col { flex: 0 0 40px; }
+  .sl-foot { font-size: 13.5px; }
+  .sl-empty { font-size: 15.5px; }
+  .stats { gap: 12px; }
+  .stat { padding: 14px 16px; }
+  .stat b { font-size: 27px; }
+  .stat span { font-size: 13.5px; }
+  .lib-head .input, .lib-head .select { font-size: 16.5px; }
+  .tagchip { padding: 6px 12px; }
+  .lib-list { gap: 12px; }
+  .cardrow { grid-template-columns: 120px minmax(0, 1fr) auto; padding: 13px; gap: 16px; }
+  .thumb .len { font-size: 12.5px; }
+  .row-sentence { font-size: 17px; line-height: 1.5; }
+  .row-meaning { font-size: 14.5px; }
+  .row-video { font-size: 13px; }
+  .row-meta .seg { font-size: 12.5px; }
+  .sync-title { font-size: 17.5px; }
+  .sync-stat { font-size: 13.5px; padding: 8px 13px; }
+  .sync-desc { font-size: 15px; }
+  .sync-token-link { font-size: 15px; }
+  .sync-field label { font-size: 14px; }
+  .sync-input { font-size: 16px; }
+  .sync-input::placeholder { font-size: 15px; }
+  .sync-eye { font-size: 15px; }
+  .sync-btn { font-size: 16px; }
+  .sync-note { font-size: 13.5px; line-height: 1.7; }
+  .backup-box > summary { font-size: 16px; }
+  .backup-box .backup-when { font-size: 13.5px; }
+  .backup-text b { font-size: 15px; }
+  .backup-text span { font-size: 14px; }
+  .backup-save, .backup-load { font-size: 15.5px; }
+  .lib-make .btn { font-size: 16px; }
+
+  /* --- 모달 --- */
+  .modal { max-width: 580px; padding: 24px; }
+  .modal h3 { font-size: 19px; }
+}</style>
 </head>
 <body>
 

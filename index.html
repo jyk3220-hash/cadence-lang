@@ -1815,18 +1815,19 @@ kbd {
   .toast { bottom: calc(198px + env(safe-area-inset-bottom, 0px)); font-size: 15px; }
 }
 
-/* 복습 서브탭 줄: 좁은 화면에서도 한 줄로 — 두 줄로 감기면 sticky 바가 너무 높아져
-   복습 무대(영상+카드)가 화면 밖으로 밀려난다 */
+/* 복습 서브탭 줄 (R-04): 시니어 기준 15px · 44px. 언어 필터는 둘째 줄로 내려
+   서브탭이 절반 폭에서도 글자를 줄이지 않게 한다. (R-01로 '정답 보기'가 하단에
+   고정되므로 무대가 조금 내려가도 첫 동작은 항상 화면 안에 있다) */
 @media (max-width: 600px) {
   #tab-review .rv-top {
-    flex-wrap: nowrap; gap: 6px;
+    flex-wrap: wrap; row-gap: 6px; gap: 6px;
     padding: 6px 0 7px; margin: -6px 0 10px;
   }
-  #tab-review .rv-top .rv-sub { flex: 1 1 auto; min-width: 0; padding: 4px; gap: 2px; }
-  #tab-review .rv-subbtn { padding: 6px 5px; font-size: 12.5px; gap: 4px; }
-  #tab-review .rv-subbtn b { min-width: 17px; height: 16px; padding: 0 4px; font-size: 10.5px; }
-  #tab-review .rv-lang { padding: 3px; gap: 2px; }
-  #tab-review .rv-langbtn { padding: 6px 6px; font-size: 11px; }
+  #tab-review .rv-top .rv-sub { flex: 1 1 100%; padding: 4px; gap: 2px; }
+  #tab-review .rv-subbtn { min-height: 44px; padding: 8px 6px; font-size: 15px; gap: 4px; }
+  #tab-review .rv-subbtn b { min-width: 20px; height: 18px; padding: 0 5px; font-size: 12px; }
+  #tab-review .rv-top .rv-lang { flex: 0 0 auto; margin-left: auto; padding: 3px; gap: 2px; }
+  #tab-review .rv-langbtn { min-height: 44px; padding: 0 14px; font-size: 15px; }
 }
 
 /* 복습>단어 평가 바는 버튼 2개 — 2칸 그리드로 고정(자동 흐름과 섞이지 않게) */
@@ -1854,6 +1855,145 @@ body { overflow-x: clip; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
+}
+
+/* ============================================================
+   UX 휴리스틱 개선 (2026-12-06)
+   R-01 정답 보기 단일 액션 존 · R-02 문법 유닛 접기 · R-03/M-05 기록 보관 접기
+   R-04 복습 필터 44px · R-05 보조 텍스트 · R-06 팩 평가 게이트
+   M-01 팩 카드 압축 · M-02 유닛 3열 · M-03 빈 상태 · M-04 빈 차트 · M-06 용어
+   ============================================================ */
+:root { --muted-2: #8391a8; }   /* 카드 배경 대비 4.00:1 → 5.60:1 */
+
+/* ---------------- R-05 · M-04: 보조 텍스트 크기·대비 ---------------- */
+.sl-foot { color: #94a1b8; }
+.sync-note { font-size: 13px; line-height: 1.6; }
+.sl-empty { font-size: 15px; color: var(--muted); line-height: 1.6; padding: 6px 0 2px; }
+.sl-chart.is-empty { display: block; min-height: 0; margin-top: 8px; }
+.rs-numrow { display: flex; align-items: baseline; justify-content: center; gap: 3px; }
+.rs-unit { font-size: 22px; font-weight: 800; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .sl-num, .sl-date { font-size: 12px; color: #9fadc4; }
+  .sl-today, .sl-foot { color: #94a1b8; }
+}
+@media (min-width: 601px) {
+  .sl-foot, .pack-sub, .pack-progress, .plm-meta, .stat span, .vw-meta, .vw-progress { font-size: 13px; }
+  .btn { min-height: 44px; }
+}
+
+/* ---------------- R-03 · M-05: 라이브러리 기록 보관(접힘) ---------------- */
+.keep-box { display: grid; gap: 10px; margin: 16px 0 14px; }
+.sync-box > summary { list-style: none; cursor: pointer; min-height: 56px; margin: 0; }
+.sync-box > summary::-webkit-details-marker { display: none; }
+.sync-box > summary::after { content: "▾"; color: var(--muted); font-size: 14px; }
+.sync-box[open] > summary::after { content: "▴"; }
+.sync-box[open] > summary { margin-bottom: 10px; }
+.sync-body { padding-top: 2px; }
+.backup-box { display: block; }
+.backup-box > summary {
+  display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap;
+  min-height: 54px; cursor: pointer; list-style: none;
+  font-size: 15px; font-weight: 800; letter-spacing: -0.01em;
+}
+.backup-box > summary::-webkit-details-marker { display: none; }
+.backup-box > summary::after { content: "▾"; margin-left: auto; color: var(--muted); font-size: 14px; }
+.backup-box[open] > summary::after { content: "▴"; }
+.backup-box[open] > summary { margin-bottom: 10px; }
+.backup-box .backup-when { font-size: 13px; }
+.backup-box .backup-text { flex-direction: row; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.backup-box .backup-actions { justify-content: stretch; margin-top: 10px; }
+.backup-box .backup-actions .btn { flex: 1 1 0; min-width: 0; }
+
+/* ---------------- M-03: 복습 단어 빈 상태 카드 ---------------- */
+.rv-empty-card { padding: 18px 14px; }
+.rv-empty-card .gr-empty { font-size: 15px; line-height: 1.6; padding: 0 0 14px; }
+
+/* ---------------- R-02: 문법 유닛 접기 + 문제가 보일 때만 하단 바 ---------------- */
+@media (max-width: 600px) {
+  .gr-unitpicker > summary {
+    display: flex; align-items: center; gap: 8px;
+    min-height: 54px; padding: 0 4px; cursor: pointer;
+    font-size: 16px; font-weight: 800; color: var(--text); list-style: none;
+  }
+  .gr-unitpicker > summary::-webkit-details-marker { display: none; }
+  .gr-unitpicker > summary::after { content: "▾"; margin-left: auto; color: var(--muted); }
+  .gr-unitpicker[open] > summary::after { content: "▴"; }
+  .gr-unitnow { font-size: 13px; font-weight: 700; color: var(--muted); }
+  #grUnitPicker:not([open]) #grUnits { display: none; }
+  .gr-unitpicker[open] { margin-bottom: 10px; }
+  body:not(.gr-q-inview) #grMount .gr-nav { display: none !important; }
+  #grMount { scroll-margin-top: calc(var(--topbar-h, 0px) + 10px); }
+}
+@media (min-width: 601px) {
+  .gr-unitpicker > summary { display: none; }
+  .gr-unitnow { display: none; }
+}
+
+/* ---------------- M-02: 유닛 타일 3열 · 제목 2줄 ---------------- */
+@media (max-width: 600px) {
+  .gr-units { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .gr-unit { padding: 8px 5px 9px; border-radius: 12px; min-height: 84px; }
+  .gr-unit .n { font-size: 12px; color: var(--muted); }
+  .gr-unit .s {
+    font-size: 15px; line-height: 1.3; white-space: normal; max-width: 100%;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; text-overflow: clip; word-break: keep-all;
+  }
+  .gr-unit .c { font-size: 12px; }
+}
+@media (max-width: 380px) {
+  .gr-units { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------------- R-01: 복습 '정답 보기' 단일 액션 존 ---------------- */
+@media (max-width: 600px) {
+  #reviewStage:not(.revealed) #ratings { display: none; }
+  #reviewStage:not(.revealed) #revealBtn {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 110;
+    width: auto; margin: 0; border-radius: 0;
+    min-height: 62px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    font-size: 18px; font-weight: 800;
+    border-top: 1px solid var(--line-strong);
+    box-shadow: 0 -16px 34px -20px #000;
+  }
+  #reviewStage:not(.revealed) .answer-card { padding-bottom: 92px; }
+  #reviewStage.revealed .answer-card { padding-bottom: 122px; }
+}
+
+/* ---------------- R-06: 팩 - 문장이 보이면 평가 버튼이 켜진다 ---------------- */
+@media (max-width: 600px) {
+  body:not(.pack-sentence-inview) #packRatings .rate { opacity: .45; pointer-events: none; }
+  .pack-gate-hint {
+    display: block;
+    position: fixed; left: 0; right: 0; bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+    z-index: 109; text-align: center; font-size: 13px; color: var(--muted);
+    padding: 4px 10px; pointer-events: none;
+  }
+  body.pack-sentence-inview .pack-gate-hint { display: none; }
+  .sentence-card, #packMeaning { scroll-margin-bottom: 150px; }
+  #packPrevBtn, #packNextBtn { min-width: 48px; }
+  .sl-tab { min-height: 44px; padding: 0 12px; font-size: 13px; }
+}
+/* (넓은 화면에는 평가 게이트가 없으므로 안내도 띄우지 않는다) */
+@media (min-width: 601px) { .pack-gate-hint { display: none; } }
+
+/* ---------------- M-01: 팩 카드 압축(부제 1줄 · 설명 2줄) ---------------- */
+@media (max-width: 600px) {
+  .pack-grid { gap: 10px; }
+  /* 부제를 한 줄로 두면 카드가 내용 폭만큼 넓어진다 — flex·grid 항목이 줄어들 수 있게 한다 */
+  .pack-card { padding: 14px; cursor: pointer; min-width: 0; }
+  .pack-card-top { min-width: 0; }
+  .pack-card-top > div:not(.pack-emoji) { min-width: 0; flex: 1 1 auto; }
+  .pack-meta { min-width: 0; }
+  .pack-meta > span { min-width: 0; }
+  .pack-meta > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+  .pack-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+  .pack-desc {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; font-size: 13.5px; line-height: 1.5;
+  }
+  .pack-card .btn { min-height: 48px; font-size: 16px; }
 }
 </style>
 </head>
@@ -1910,7 +2050,7 @@ body { overflow-x: clip; }
       </div>
       <div class="pack-grid" id="packGrid"></div>
       <div class="hint" style="margin-top:14px">
-        내 카드의 구간을 다시 들으며 다듬고 싶으면 <b>라이브러리</b>에서 <b>연습</b>을 누르세요.
+        내 카드의 구간을 다시 들으며 다듬고 싶으면 <b>라이브러리</b>에서 <b>다시 들어보기</b>를 누르세요.
       </div>
     </div>
 
@@ -1954,6 +2094,7 @@ body { overflow-x: clip; }
 
           <div class="save-badge" id="packBadge"></div>
 
+          <div class="pack-gate-hint" id="packGateHint">문장이 보이면 버튼이 켜져요</div>
           <div class="oneshot" id="packRatings">
             <button class="rate" data-grade="hard"><span class="key">1</span><b>❌ 모름</b><small class="pv">10분</small></button>
             <button class="rate" data-grade="good"><span class="key">2</span><b>⭕ 앎</b><small class="pv">1일</small></button>
@@ -2147,9 +2288,9 @@ body { overflow-x: clip; }
       <div id="rvPaneSentences" hidden>
 
       <div class="card review-start" id="reviewStartPanel">
-        <div class="rs-num" id="rsDue">0</div>
-        <div class="rs-label">오늘 복습할 카드</div>
-        <p class="rs-hint" id="rsHint">망각곡선(SM-2)이 오늘 다시 보라고 알려준 카드예요. 영상 구간이 자동으로 반복 재생됩니다.</p>
+        <div class="rs-numrow"><div class="rs-num" id="rsDue">0</div><div class="rs-unit" aria-hidden="true">개</div></div>
+        <div class="rs-label">오늘 복습할 문장</div>
+        <p class="rs-hint" id="rsHint">망각곡선(SM-2)이 오늘 다시 보라고 알려준 문장이에요. 영상 구간이 자동으로 반복 재생됩니다.</p>
         <button class="btn primary lg" id="reviewStartBtn">복습 시작</button>
         <button class="btn primary lg" id="reviewGoPacks" hidden>쉐도잉에서 문장 고르기</button>
         <button class="btn ghost" id="reviewGoLib">라이브러리 보기</button>
@@ -2279,46 +2420,6 @@ body { overflow-x: clip; }
       <div class="stat"><b id="statMastered">0</b><span>외운 카드</span></div>
     </div>
 
-    <div class="backup-box" role="group" aria-label="백업">
-      <div class="backup-text">
-        <b>기록은 이 브라우저에 저장돼요.</b>
-        <span>가끔 백업해 두시면 안전해요.</span>
-        <span class="backup-when" id="backupWhen"><span class="pip"></span><span id="backupWhenText">아직 백업한 적이 없어요</span></span>
-      </div>
-      <div class="backup-actions">
-        <button class="btn primary backup-save" id="exportBtn">⬇ 백업 파일 저장 (JSON)</button>
-        <button class="btn backup-load" id="importBtn">JSON 불러오기</button>
-      </div>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
-    </div>
-
-    <div class="card sync-box" id="syncPanel" role="group" aria-label="기기 간 동기화">
-      <div class="sync-head">
-        <div class="sync-title"><span aria-hidden="true">☁️</span> 기기 간 동기화</div>
-        <span class="sync-stat" id="syncStat" role="status" aria-live="polite">연결 안 됨</span>
-      </div>
-      <p class="sync-desc">학습 진도와 기록을 <b>비공개(Secret) GitHub Gist</b> 한 곳에 저장해, 폰과 PC에서 같은 진도로 이어서 공부할 수 있어요.</p>
-      <a class="btn sync-token-link" id="syncTokenLink" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Cadence-Lang-Sync" target="_blank" rel="noopener">Gist 전용 토큰 바로 발급하기 ↗</a>
-      <div class="sync-field">
-        <label for="syncToken">GitHub 토큰</label>
-        <div class="sync-input-wrap">
-          <input class="sync-input" id="syncToken" type="password" placeholder="ghp_… 또는 github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="GitHub 토큰">
-          <button class="btn sync-eye" id="syncEye" type="button" aria-label="토큰 보기">보기</button>
-        </div>
-      </div>
-      <div class="sync-field">
-        <label for="syncGist">Gist ID <span class="sync-opt">(두 번째 기기에서만)</span></label>
-        <input class="sync-input" id="syncGist" placeholder="비워 두면 새 비공개 Gist를 만들어요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Gist ID">
-      </div>
-      <button class="btn primary sync-btn wide" id="syncConnect">연결하고 동기화</button>
-      <div class="sync-actions">
-        <button class="btn sync-btn" id="syncNow">지금 동기화</button>
-        <button class="btn sync-btn" id="syncCopy">Gist ID 복사</button>
-        <button class="btn ghost sync-btn" id="syncOff">연결 해제</button>
-      </div>
-      <p class="sync-note">토큰과 Gist ID는 이 브라우저(localStorage <b>cadence-sync-v1</b>)에만 저장되고, 백업 파일(JSON)에는 들어가지 않아요. 두 번째 기기에서는 위 Gist ID를 그대로 붙여 넣으면 돼요.</p>
-    </div>
-
     <div class="lib-head">
       <input class="input" id="libSearch" placeholder="문장·뜻·태그·영상으로 검색" autocomplete="off">
       <select class="select gap-select" id="libSort" aria-label="정렬">
@@ -2330,6 +2431,55 @@ body { overflow-x: clip; }
 
     <div class="tagbar" id="tagBar"></div>
     <div class="lib-list" id="libList"></div>
+
+    <!-- 기록 보관 (R-03·M-05) — 문장 목록 아래에 접어 둔다.
+         요약 줄에 상태 칩·백업 시점을 두어 접힌 채로도 상태가 보인다. -->
+    <section class="keep-box" aria-label="기록 보관">
+      <details class="card sync-box" id="syncPanel">
+        <summary class="sync-head">
+          <span class="sync-title"><span aria-hidden="true">☁️</span> 다른 기기와 이어서 공부하기</span>
+          <span class="sync-stat" id="syncStat" role="status" aria-live="polite">연결 안 됨</span>
+        </summary>
+        <div class="sync-body">
+          <p class="sync-desc">폰과 PC에서 같은 진도로 이어서 공부할 수 있어요. 기록은 나만 볼 수 있는 비공개 공간에 보관됩니다.</p>
+          <a class="btn sync-token-link" id="syncTokenLink" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Cadence-Lang-Sync" target="_blank" rel="noopener">GitHub에서 연결 코드 받기 ↗</a>
+          <div class="sync-field">
+            <label for="syncToken">연결 코드</label>
+            <div class="sync-input-wrap">
+              <input class="sync-input" id="syncToken" type="password" placeholder="GitHub에서 복사한 코드를 붙여넣으세요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="GitHub 연결 코드">
+              <button class="btn sync-eye" id="syncEye" type="button" aria-label="연결 코드 보기">보기</button>
+            </div>
+          </div>
+          <div class="sync-field">
+            <label for="syncGist">이어받기 코드 <span class="sync-opt">(새 기기에서만)</span></label>
+            <input class="sync-input" id="syncGist" placeholder="처음 연결이면 비워 두세요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="이어받기 코드">
+          </div>
+          <button class="btn primary sync-btn wide" id="syncConnect">연결하기</button>
+          <div class="sync-actions">
+            <button class="btn sync-btn" id="syncNow">지금 저장</button>
+            <button class="btn sync-btn" id="syncCopy">이어받기 코드 복사</button>
+            <button class="btn ghost sync-btn" id="syncOff">연결 해제</button>
+          </div>
+          <p class="sync-note">연결 정보는 이 기기에만 저장되고, 백업 파일에는 들어가지 않아요. 새 기기에서는 위 '이어받기 코드'를 그대로 붙여 넣으면 돼요.</p>
+        </div>
+      </details>
+
+      <details class="backup-box" id="backupPanel">
+        <summary>
+          <span>백업 파일로 보관 <span class="sync-opt">(JSON)</span></span>
+          <span class="backup-when" id="backupWhen"><span class="pip"></span><span id="backupWhenText">아직 백업한 적이 없어요</span></span>
+        </summary>
+        <div class="backup-text">
+          <b>기록은 이 기기에 저장돼요.</b>
+          <span>가끔 백업해 두시면 안전해요.</span>
+        </div>
+        <div class="backup-actions">
+          <button class="btn primary backup-save" id="exportBtn">⬇ 백업 파일 저장 (JSON)</button>
+          <button class="btn backup-load" id="importBtn">백업 파일 불러오기</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </details>
+    </section>
 
     <!-- 수동 제작(유튜브 링크로 직접 만들기) — 기본은 접어 둔다 -->
     <div class="card lib-make" id="libMakeCard">
@@ -2345,7 +2495,7 @@ body { overflow-x: clip; }
     </div>
 
     <div class="footer">
-      카드는 이 브라우저의 localStorage에 저장됩니다. 기기를 바꾸기 전에는 위의 <b>기기 간 동기화</b>를 연결하거나 <b>백업 파일 저장 (JSON)</b>으로 꼭 보관해 두세요.
+      기록은 이 기기에 저장돼요. 기기를 바꾸기 전에 위의 <b>다른 기기와 이어서 공부하기</b>에서 이어받기 코드를 복사해 두세요.
     </div>
   </section>
 
@@ -2357,7 +2507,7 @@ body { overflow-x: clip; }
         <div class="vw-sub">뜻을 가린 채 발음부터 듣고, 카드를 뒤집어 확인하세요.</div>
       </div>
       <div class="vw-stats">
-        <span class="vw-pill">학습 완료 <b id="vwDue">0</b> / <b id="vwTotal">0</b></span>
+        <span class="vw-pill">학습한 단어 <b id="vwDue">0</b> / <b id="vwTotal">0</b></span>
         <span class="vw-pill">연속 <b id="vwStreak">0</b>일</span>
         <span hidden style="display:none" aria-hidden="true"><b id="vwToday">0</b></span>
       </div>
@@ -2453,7 +2603,7 @@ body { overflow-x: clip; }
           <div class="vw-sub">22유닛 · 220문제 · 정답을 고르면 바로 채점(정답=앎, 오답=모름)되고 해설·발음이 나옵니다.</div>
         </div>
         <div class="vw-stats">
-          <span class="vw-pill">학습 완료 <b id="grDue">0</b> / <b id="grTotal">0</b></span>
+          <span class="vw-pill">학습한 문제 <b id="grDue">0</b> / <b id="grTotal">0</b></span>
           <span class="vw-pill">연속 <b id="grStreak">0</b>일</span>
           <span hidden style="display:none" id="grTodayPill" aria-hidden="true"><b id="grToday">0</b></span>
         </div>
@@ -2465,7 +2615,10 @@ body { overflow-x: clip; }
         <button type="button" class="bl-btn" data-goreview="1">복습 탭</button>
       </div>
 
-      <div class="gr-units" id="grUnits" role="group" aria-label="유닛 선택"></div>
+      <details class="gr-unitpicker" id="grUnitPicker" open>
+        <summary><span>유닛 고르기</span> <span class="gr-unitnow" id="grUnitNow"></span></summary>
+        <div class="gr-units" id="grUnits" role="group" aria-label="유닛 선택"></div>
+      </details>
 
       <div class="gr-modes" role="group" aria-label="문제 고르기">
         <button type="button" class="vw-deck on" id="grModeToday" data-grmode="today" aria-pressed="true" title="아직 안 푼 문제부터 순서대로">전체 풀기 <small>(미학습 <b id="grModeTodayN">0</b>)</small></button>
@@ -3028,6 +3181,23 @@ body { overflow-x: clip; }
     el("slStreak").classList.toggle("on", streak > 0);
 
     var rows = studyRecent(studyRange, now);
+    // M-04: 기록이 하나도 없으면 빈 차트(0문장 ×7) 대신 한 줄 안내만 보여 준다
+    var total = 0;
+    for (var t = 0; t < rows.length; t++) total += rows[t].count;
+    if (!total) {
+      chart.innerHTML = '<div class="sl-empty">아직 학습 기록이 없어요. 문장을 하나 평가하면 여기에 쌓여요.</div>';
+      chart.classList.add("is-empty");
+      chart.setAttribute("data-range", String(studyRange));
+      chart.setAttribute("aria-label", "최근 " + studyRange + "일 학습 기록이 아직 없어요");
+      qsa(".sl-tab").forEach(function (b) {
+        var on = Number(b.getAttribute("data-range")) === studyRange;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      try { renderGoalPills(now); } catch (e) {}
+      return;
+    }
+    chart.classList.remove("is-empty");
     var max = 1;
     for (var i = 0; i < rows.length; i++) {
       if (rows[i].count > max) max = rows[i].count;
@@ -8394,6 +8564,7 @@ body { overflow-x: clip; }
     if (name !== "review" && rv.player) rv.player.pause();
     if (name !== "packs" && packState.player) packState.player.pause();
     window.scrollTo({ top: 0, behavior: "smooth" });
+    try { uxOnScroll(); } catch (e) {}   // 바뀐 화면에서 두 게이트를 다시 잰다
   }
 
   /* =========================================================
@@ -9605,7 +9776,7 @@ body { overflow-x: clip; }
         '<div class="pack-bar" title="학습 ' + st.studied + " / " + st.total + " · 외움 " + st.mastered + '"><i style="width:' + pct + '%"></i></div>' +
         '<div class="pack-meta"><span>학습 ' + st.studied + " / " + st.total + "</span>" +
           (st.mastered ? '<span class="m-done">외움 ' + st.mastered + "</span>"
-            : (st.saved ? "<span>저장 " + st.saved + "</span>" : "<span>통째로 누르면 저장</span>")) +
+            : (st.saved ? "<span>저장 " + st.saved + "</span>" : "<span>카드를 누르면 바로 시작해요</span>")) +
         "</div>" +
         '<button class="btn primary" data-open="' + esc(pack.id) + '">' +
           (st.saved ? "이어서 하기" : "시작하기") + "</button>" +
@@ -9712,6 +9883,62 @@ body { overflow-x: clip; }
     else p.pause();
     syncPackPlayBtn();
     updateSpeedUI();
+    try { packGateSync(); } catch (e) {}
+  }
+
+  /* R-06: 문장 카드가 화면에 충분히 보일 때만 평가 버튼을 켠다(모바일).
+     카드가 뷰포트보다 길어도 기준을 만족할 수 있게 '보이는 높이 / min(카드 높이, 화면 높이)'로 잰다. */
+  function packGateSync() {
+    var hint = el("packGateHint");
+    var card = document.querySelector("#packStage .sentence-card");
+    var stage = el("packStage");
+    if (!hint || !card || !stage) return;
+    var bar = el("packRatings");
+    if (bar) hint.style.bottom = Math.round(bar.getBoundingClientRect().height + 8) + "px";
+    var mobile = window.matchMedia("(max-width: 600px)").matches;
+    if (!mobile || stage.hidden) {
+      document.body.classList.remove("pack-sentence-inview");
+      return;
+    }
+    var r = card.getBoundingClientRect();
+    var vh = window.innerHeight || 0;
+    var visible = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+    var unit = Math.min(r.height, vh);
+    var on = unit > 0 && (visible / unit) >= 0.6;
+    document.body.classList.toggle("pack-sentence-inview", on);
+    // 화면 낭독기·키보드에도 '지금은 누를 수 없다'를 알린다
+    qsa("#packRatings .rate").forEach(function (b) {
+      b.setAttribute("aria-disabled", on ? "false" : "true");
+    });
+  }
+
+  /* R-02: 문법 문제 카드가 화면에 충분히 보일 때만 하단 이동 바를 띄운다.
+     문제가 화면 밖인데 '다음 문제로'만 떠 있어 보지 않은 문제를 넘기는 일을 막는다. */
+  function grNavSync() {
+    var mount = el("grMount");
+    var on = false;
+    if (mount && currentTab === "grammar") {
+      var card = mount.querySelector(".gr-card");
+      var vh = window.innerHeight || 0;
+      if (card) {
+        var r = card.getBoundingClientRect();
+        var visible = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+        var unit = Math.min(r.height, vh);
+        on = unit > 0 && (visible / unit) >= 0.4 && mount.getBoundingClientRect().height > 0;
+      }
+    }
+    document.body.classList.toggle("gr-q-inview", on);
+  }
+
+  /* 스크롤·크기 변화에 맞춰 두 게이트를 다시 잰다(한 프로임에 한 번) */
+  var uxRaf = 0;
+  function uxOnScroll() {
+    if (uxRaf) return;
+    uxRaf = requestAnimationFrame(function () {
+      uxRaf = 0;
+      try { packGateSync(); } catch (e) {}
+      try { grNavSync(); } catch (e) {}
+    });
   }
 
   function packRowState(card, now) {
@@ -10015,10 +10242,10 @@ body { overflow-x: clip; }
         "</div>" +
       "</div>" +
       '<div class="row-actions">' +
-        '<button class="btn sm" data-act="practice" title="이 카드 연습">연습</button>' +
+        '<button class="btn sm" data-act="practice" title="이 카드의 구간을 다시 듣기">다시 들어보기</button>' +
         (card.mastered
           ? '<button class="btn sm ghost" data-act="unmaster" title="다시 복습하기">되살리기</button>'
-          : '<button class="btn sm ghost" data-act="master" title="외움으로 표시">외움</button>') +
+          : '<button class="btn sm ghost" data-act="master" title="외움으로 표시">외움 표시</button>') +
         '<button class="btn sm ghost" data-act="edit" title="수정">수정</button>' +
         '<button class="btn sm ghost icon-btn" data-act="delete" title="삭제" aria-label="이 카드 삭제">' + ICON_TRASH + "</button>" +
       "</div>" +
@@ -11198,6 +11425,8 @@ body { overflow-x: clip; }
     var c = rv.queue[rv.idx];
     rv.current = c;
     rv.revealed = false;
+    // R-01: 정답 전에는 하단 액션 존을 '정답 보기' 하나로 바꾸고, 평가 바는 숨긴다
+    if (el("reviewStage")) el("reviewStage").classList.remove("revealed");
 
     el("reviewSentence").textContent = c.sentence;
     el("reviewMeaning").textContent = c.meaning || "메모 없음";
@@ -11234,6 +11463,8 @@ body { overflow-x: clip; }
   function revealAnswer() {
     if (!rv.active || rv.revealed) return;
     rv.revealed = true;
+    // R-01: 같은 자리의 액션 존이 '정답 보기' → 3개 평가 버튼으로 바뀐다
+    if (el("reviewStage")) el("reviewStage").classList.add("revealed");
     el("answerBlock").hidden = false;
     el("revealBtn").hidden = true;
     el("peekHint").hidden = true;
@@ -11395,6 +11626,14 @@ body { overflow-x: clip; }
       b.addEventListener("click", function () { switchTab(b.getAttribute("data-tab")); });
     });
 
+    // 빈 상태의 이동 버튼('단어장 열기' 등) — 탭을 바꿔 준다
+    document.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target.closest("[data-gotab]") : null;
+      if (!t) return;
+      var tabBtn = document.querySelector('.tab[data-tab="' + t.getAttribute("data-gotab") + '"]');
+      if (tabBtn) tabBtn.click();
+    });
+
     // packs
     el("packGrid").addEventListener("click", function (e) {
       var due = e.target.closest("[data-reviewpack]");
@@ -11405,8 +11644,10 @@ body { overflow-x: clip; }
         return;
       }
       var b = e.target.closest("[data-open]");
-      if (!b) return;
-      openPack(b.getAttribute("data-open"));
+      if (b) { openPack(b.getAttribute("data-open")); return; }
+      // M-01: 카드 본문 어느 곳을 눌러도 시작된다('카드를 누르면 바로 시작해요')
+      var card = e.target.closest("[data-pack]");
+      if (card) openPack(card.getAttribute("data-pack"));
     });
     el("packReviewOnlyBtn").addEventListener("click", function () {
       if (packState.active) reviewPackOnly(packState.active.id);
@@ -17970,7 +18211,7 @@ body { overflow-x: clip; }
   }
 
   /* ---------- 복습 대상: '이미 학습한 것'만 (새 항목 제외) ----------
-     단어장·문법 탭 머리말은 '학습 완료 N / M'(진도)만 보여 주고,
+     단어장·문법 탭 머리말은 '학습한 단어/문제 N / M'(진도)만 보여 주고,
      '오늘 복습할 N'은 복습 탭의 하위 배지·한 판 큐와 상단 '복습 N' 배지만 센다(이미 학습한 항목만).
      '❌ 모름'은 10분 뒤가 되면 그대로 다시 복습 대상이 된다(학습했고 오늘 안에 기한이 옴). */
   function reviewDueWords() {
@@ -21030,7 +21271,7 @@ body { overflow-x: clip; }
     return n;
   }
 
-  // 문법 탭 머리말의 '학습 완료 N / M' 기준(유닛 필터 적용) — 복습 탭은 reviewDueGrammar()를 쓴다
+  // 문법 탭 머리말의 '학습한 문제 N / M' 기준(유닛 필터 적용) — 복습 탭은 reviewDueGrammar()를 쓴다
   function grDueAllCount() {
     return leftTodayGrammar();
   }
@@ -21397,7 +21638,7 @@ body { overflow-x: clip; }
 
     h += '<div class="vw-nav gr-nav">' +
       '<button type="button" class="btn sm ghost" data-gnav="-1" aria-label="이전 문제">←</button>' +
-      '<button type="button" class="btn primary sm" data-gnav="1">' + (this.answered ? "다음 문제" : "건너뛰기") + "</button>" +
+      '<button type="button" class="btn primary sm" data-gnav="1">다음 문제로</button>' +
       '<button type="button" class="btn sm ghost icon-btn" data-gnav="0" aria-label="이 문제 다시 풀기" title="이 문제 다시 풀기">' + ICON_RESET + "</button>" +
       "</div>";
     h += '<div class="gr-note">' + (this.answered
@@ -21623,7 +21864,12 @@ body { overflow-x: clip; }
     }
     var cur = rwCurrent();
     if (!cur) {
-      box.innerHTML = '<div class="card vw-card"><div class="gr-empty">오늘 복습할 단어가 없어요 🎉 단어장 탭에서 새 단어를 골라보세요.</div></div>';
+      // M-03: 같은 안내를 두 번(바깥 note + 안 카드) 보여 주지 않는다 — 카드 하나에 문구+CTA
+      box.innerHTML = '<div class="card vw-card rv-empty-card">' +
+        '<div class="gr-empty">오늘 복습할 단어가 없어요.<br>단어장에서 새 단어를 시작해 보세요.</div>' +
+        '<button type="button" class="btn primary wide" data-gotab="words">단어장 열기</button>' +
+        '</div>';
+      if (el("rvwNote")) el("rvwNote").hidden = true;
       rws.flipped = false;
       updateReviewSubCounts();
       return;
@@ -22056,6 +22302,7 @@ body { overflow-x: clip; }
       el("rvwNote").textContent = w
         ? "오늘 복습할 단어 " + w + "개 · 한 판에 " + Math.min(w, RV_CAP) + "개씩 봐요"
         : "오늘 복습할 단어가 없어요. 단어장 탭에서 새 단어를 볼 수 있어요.";
+      el("rvwNote").hidden = !w;   /* M-03: 빈 상태 문구는 카드 안 한 번만 */
     }
     if (el("rvgNote")) {
       el("rvgNote").textContent = g
@@ -22258,6 +22505,11 @@ body { overflow-x: clip; }
         '<span class="gbar"><i style="width:' + Math.round((solved / total) * 100) + '%"></i></span></button>');
     }
     if (el("grUnits")) el("grUnits").innerHTML = tiles.join("");
+    // R-02: 접힌 '유닛 고르기' 요약 줄에 지금 푸는 유닛을 보여 준다
+    if (el("grUnitNow")) {
+      var gu = gr.unit === "all" ? null : GR_UNIT_BY_ID[gr.unit];
+      el("grUnitNow").textContent = gu ? (gu.n + " · " + (gu.short || gu.title)) : "전체";
+    }
 
     if (el("grUnitList")) {
       var rows = [];
@@ -22279,6 +22531,7 @@ body { overflow-x: clip; }
     }
     grs.render(rebuild);
     try { updateReviewSubCounts(); } catch (e) {}
+    try { grNavSync(); } catch (e) {}   // R-02: 새 문제 카드 높이로 하단 바 표시를 다시 잰다
   }
 
   function grSetUnit(id) {
@@ -22291,6 +22544,11 @@ body { overflow-x: clip; }
     grs.idx = 0;
     grs.prepare();
     renderGrammarTab(false);
+    // R-02: 유닛을 고르면 접힌 목록을 닫고 문제로 바로 내려간다(폰에서만)
+    var picker = el("grUnitPicker");
+    var wasOpen = !!(picker && picker.open);
+    if (picker && window.matchMedia("(max-width: 600px)").matches) picker.open = false;
+    if (wasOpen) { try { el("grMount").scrollIntoView({ block: "start" }); } catch (e) {} }
   }
 
   function grSetMode(mode) {
@@ -22639,6 +22897,16 @@ body { overflow-x: clip; }
     try { if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { try { syncTopbarOffset(); } catch (e) {} }); } catch (e) {}
     renderPacks();
     renderLibrary();
+    // R-02·R-06: 폰에서는 유닛 목록을 접고 시작하고, 스크롤에 따라 하단 바를 켜고 끈다
+    try {
+      if (window.matchMedia("(max-width: 600px)").matches && el("grUnitPicker")) el("grUnitPicker").open = false;
+    } catch (e) {}
+    window.addEventListener("scroll", uxOnScroll, { passive: true });
+    window.addEventListener("resize", uxOnScroll);
+    // 유닛 목록을 접거나 펼치면 문제 카드 위치가 바뀐다 — 하단 바 표시를 다시 잰다
+    try {
+      if (el("grUnitPicker")) el("grUnitPicker").addEventListener("toggle", function () { uxOnScroll(); });
+    } catch (e) {}
     try { vwRestorePos(); } catch (e) {}
     renderVocab();
     renderGrammarTab();

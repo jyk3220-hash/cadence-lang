@@ -231,6 +231,12 @@ def click(page, sel, **kw):
     page.click(sel, **kw)
 
 
+def open_panel(page, sel):
+    """R-03/M-05: 기록 보관(동기화·백업)은 목록 아래 접힌 details — 펼쳐 놓고 쓴다."""
+    page.evaluate("s=>{const d=document.querySelector(s); if(d && 'open' in d && !d.open) d.open = true;}", sel)
+    page.wait_for_timeout(200)
+
+
 def local(page, key):
     return page.evaluate("k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}", key)
 
@@ -293,7 +299,8 @@ def main():
         if not page.is_visible("#syncPanel"):
             fail("[fresh] 라이브러리에 동기화 패널이 없다")
         else:
-            ok("라이브러리에 '기기 간 동기화' 패널이 보인다")
+            ok("라이브러리에 '다른 기기와 이어서 공부하기' 패널이 보인다")
+        open_panel(page, "#syncPanel")
         if "연결 안 됨" not in page.inner_text("#syncStat"):
             fail(f"[fresh] 상태 문구가 '연결 안 됨'이 아니다: {page.inner_text('#syncStat')}")
         if mock.calls:
@@ -335,6 +342,7 @@ def main():
             ok("단어 하나 평가(로컬 기록)")
         click(page, '.tab[data-tab="library"]')
         page.wait_for_timeout(300)
+        open_panel(page, "#syncPanel")
         page.fill("#syncToken", TOKEN)
         click(page, "#syncConnect")
         if not wait_stat(page, "마지막 동기화"):
@@ -414,6 +422,7 @@ def main():
         page.wait_for_timeout(250)
         try:
             with page.expect_download(timeout=9000) as dl:
+                open_panel(page, "#backupPanel")
                 click(page, "#exportBtn")
             text = open(dl.value.path(), encoding="utf-8").read()
             if TOKEN in text or "cadence-sync-v1" in text:
@@ -586,6 +595,7 @@ def main():
         page.wait_for_timeout(800)
         click(page, '.tab[data-tab="library"]')
         page.wait_for_timeout(300)
+        open_panel(page, "#syncPanel")
         page.fill("#syncToken", BAD_TOKEN)
         click(page, "#syncConnect")
         if not wait_stat(page, "연결 실패"):
@@ -614,6 +624,7 @@ def main():
         page.wait_for_timeout(800)
         click(page, '.tab[data-tab="library"]')
         page.wait_for_timeout(300)
+        open_panel(page, "#syncPanel")
         page.fill("#syncToken", TOKEN)
         page.fill("#syncGist", "deadbeefdeadbeefdeadbeefdeadbeef")
         click(page, "#syncConnect")
@@ -642,6 +653,7 @@ def main():
         wait_stat(page, "마지막 동기화")
         click(page, '.tab[data-tab="library"]')
         page.wait_for_timeout(300)
+        open_panel(page, "#syncPanel")
         click(page, "#syncOff")
         page.wait_for_timeout(500)
         cfg = local(page, "cadence-sync-v1") or {}
@@ -671,6 +683,7 @@ def main():
             wait_stat(page, "마지막 동기화")
             click(page, '.tab[data-tab="library"]')
             page.wait_for_timeout(500)
+            open_panel(page, "#syncPanel")
             no_overflow(page, tag, "library %d" % w)
             panel_w = page.eval_on_selector("#syncPanel", "el=>Math.round(el.getBoundingClientRect().width)")
             if panel_w <= 0 or panel_w > w:

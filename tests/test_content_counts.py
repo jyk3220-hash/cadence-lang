@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-test_content_counts.py — 2026-12-06 콘텐츠 확장(문법 320 · 단어 950) 검증
+test_content_counts.py — 2026-12-07 콘텐츠 확장(문법 350 · 단어 950) 검증
 
 확인하는 것
-  1  index.html 정적 검사: 문법 320문제(26유닛), 단어 950개(토익 핵심 510)
+  1  index.html 정적 검사: 문법 350문제(32유닛), 단어 950개(토익 핵심 510)
   2  문법 문제 id·prompt 중복 0, 보기 4개·정답 1개·오답 해설 3개
   3  단어 id·word(대소문자 무시) 중복 0, 필수 필드(뜻·예문·예문 뜻·태그) 채움
   4  새 토익 단어 200개는 batch 5이고 id가 word-toeic990-311~510
-  5  앱에서 문법 머리말 '유닛 26 · 문제 320', 단어 묶음 '전체 950 · 🎯 토익 핵심 510'
-  6  360×640 · 390×844 가로 넘침 0, 유닛 카드 26개
-  7  390×844 스크린샷 2장(문법 320 · 토익 510)
+  5  앱에서 문법 머리말 '유닛 32 · 문제 350', 단어 묶음 '전체 950 · 🎯 토익 핵심 510'
+  6  360×640 · 390×844 가로 넘침 0, 유닛 카드 33개(전체+32)
+  7  390×844 스크린샷 2장(문법 350 · 토익 510)
   8  콘솔 오류 0
 
 Usage:
@@ -98,8 +98,8 @@ def static_checks():
     gs = objects(js_array(html, "STARTER_GRAMMAR"))
     ws = objects(js_array(html, "STARTER_WORDS"))
 
-    check(len(units) == 26, "유닛 26개", "유닛이 26개가 아니다: %d" % len(units))
-    check(len(gs) == 320, "문법 320문제", "문법 문제가 320개가 아니다: %d" % len(gs))
+    check(len(units) == 32, "유닛 32개", "유닛이 32개가 아니다: %d" % len(units))
+    check(len(gs) == 350, "문법 350문제", "문법 문제가 350개가 아니다: %d" % len(gs))
     check(len(ws) == 950, "단어 950개", "단어가 950개가 아니다: %d" % len(ws))
 
     unit_ids = set(field(u, "id") for u in units)
@@ -213,13 +213,13 @@ def main():
             page.wait_for_timeout(700)
             meta = page.text_content("#grListMeta") or ""
             total = page.text_content("#grTotal") or ""
-            check("유닛 26" in meta and "문제 320" in meta,
-                  "[%s] 문법 머리말 '유닛 26 · 문제 320'" % tag,
+            check("유닛 32" in meta and "문제 350" in meta,
+                  "[%s] 문법 머리말 '유닛 32 · 문제 350'" % tag,
                   "[%s] 문법 머리말이 다르다: %r" % (tag, meta))
-            check(total.strip() == "320", "[%s] 학습한 문제 / 320" % tag,
-                  "[%s] grTotal이 320이 아니다: %r" % (tag, total))
+            check(total.strip() == "350", "[%s] 학습한 문제 / 350" % tag,
+                  "[%s] grTotal이 350이 아니다: %r" % (tag, total))
             tiles = page.eval_on_selector_all("#grUnits .gr-unit", "els=>els.length")
-            check(tiles == 27, "[%s] 유닛 타일 27개(전체+26)" % tag,
+            check(tiles == 33, "[%s] 유닛 타일 33개(전체+32)" % tag,
                   "[%s] 유닛 타일 수가 다르다: %d" % (tag, tiles))
             sw = page.evaluate("document.documentElement.scrollWidth")
             iw = page.evaluate("window.innerWidth")
@@ -250,7 +250,7 @@ def main():
         page.wait_for_timeout(900)
         page.evaluate("window.scrollTo(0,0)")
         page.wait_for_timeout(300)
-        p1 = os.path.join(shots, "cadence-grammar-320-390x844.png")
+        p1 = os.path.join(shots, "cadence-grammar-350-390x844.png")
         page.screenshot(path=p1)
         ok("스크린샷 %s" % p1)
 

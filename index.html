@@ -3708,7 +3708,7 @@ body { overflow-x: clip; }
       emoji: "💼",
       name: "비즈니스·학회·발표 영어",
       level: "B1 → B2",
-      sub: "Oxford Online English · TED · 회의·협상·피드백 100문장",
+      sub: "Oxford Online English · TED · English with Lucy · 회의·협상·피드백 100문장",
       desc: "회의 진행·협상·피드백·전화·발표에 바로 쓰는 100문장. 새로 넣은 49문장은 Oxford Online English의 회의·협상·피드백·전화·통계 표현 강의 6편에서 골랐습니다.",
       cards: [
         {
@@ -3764,7 +3764,7 @@ body { overflow-x: clip; }
           id: "pack-biz-8",
           videoId: "NEKZFA7L7Lg", start: 683.44, end: 693.12,
           sentence: "I'll discuss this with the rest of my team and get back to you by the end of the week.",
-          meaning: "나머지 팀원들과 논의한 뒤 이번 주말까지 다시 말씀드릴게요.\n· get back to you by + 시점 = ~까지 회신드리다. 마감·회신 약속을 할 때 그대로 쓰는 문장입니다.",
+          meaning: "나머지 팀원들과 논의한 뒤 이번 주 안으로 다시 말씀드릴게요.\n· get back to you by + 시점 = ~까지 회신드리다. 마감·회신 약속을 할 때 그대로 쓰는 문장입니다.",
           tags: ["비즈니스", "회의", "마감"], level: "B2"
         },
         {
@@ -5110,7 +5110,7 @@ body { overflow-x: clip; }
       emoji: "🎙️",
       name: "셀럽 인터뷰 영어",
       level: "B1 → B2",
-      sub: "Vogue 73 Questions · 배우 인터뷰 100문장",
+      sub: "Vogue 73 Questions · GQ · WIRED · 배우 인터뷰 100문장",
       desc: "배우들이 실제 인터뷰에서 쓰는 자연스러운 구어 100문장. 새로 넣은 40문장은 Vogue 73 Questions의 Jennifer Lawrence·Adele·Dan Levy·Nicole Kidman·Hailey Bieber·Emma Stone 편에서 골랐습니다.",
       cards: [
         {
@@ -5811,7 +5811,7 @@ body { overflow-x: clip; }
       emoji: "🗣️",
       name: "일상·스몰토크 영어",
       level: "B1 → B2",
-      sub: "TED · Oxford Online English · 스몰토크와 대화 기술 100문장",
+      sub: "TED · Oxford Online English · Harvard Business Review 외 · 스몰토크와 대화 기술 100문장",
       desc: "스몰토크를 시작하고 이어 가고 끝내는 100문장. 새로 넣은 54문장은 Celeste Headlee·Charles Duhigg의 TED 강연과 Oxford Online English의 스몰토크·대화 주고받기 강의에서 골랐습니다.",
       cards: [
         {
@@ -7203,7 +7203,7 @@ body { overflow-x: clip; }
       emoji: "✈️",
       name: "엄마를 위한 여행영어",
       level: "A1 → B1",
-      sub: "Oxford Online English · 공항·호텔·교통·주문·펍 100문장",
+      sub: "Oxford Online English · Bob the Canadian · BBC Learning English · 공항·호텔·교통·주문·펍 100문장",
       desc: "여행지에서 바로 쓰는 100문장. 새로 넣은 39문장은 Oxford Online English의 휴가 이야기·교통·펍 주문 강의와 Bob the Canadian의 식당 주문 편에서 골랐습니다.",
       cards: [
         {
@@ -8178,7 +8178,7 @@ body { overflow-x: clip; }
           id: "pack-ai-42",
           videoId: "hJP5GqnTrNo", start: 422.61, end: 428.86,
           sentence: "It brings things to life in ways that really were science fiction even six months or a year ago.",
-          meaning: "6개월이나 1년 전만 해도 공상과학이었던 방식으로 것들을 살아 있게 만듭니다.\n· bring ~ to life = ~을 살아 있게 하다. science fiction = 공상과학.",
+          meaning: "6개월이나 1년 전만 해도 공상과학이었던 방식으로 무언가에 생명을 불어넣습니다.\n· bring ~ to life = ~에 생명을 불어넣다, ~을 살아 있게 하다. science fiction = 공상과학.",
           tags: ["AI", "교육", "변화"], level: "B2"
         },
         {
@@ -25115,7 +25115,7 @@ body { overflow-x: clip; }
     return out;
   }
 
-  var rws = { queue: [], idx: 0, flipped: false, doneCount: 0, finished: false, againIds: {} };
+  var rws = { queue: [], idx: 0, flipped: false, doneCount: 0, finished: false, againIds: {}, total: 0 };
 
   // 대기열에서 '지금은 복습 대상이 아닌' 단어를 덜어 낸다.
   // 단어장에서 오늘 이미 '앎'으로 평가한 단어는 due가 내일 이후라 복습 큐에 남으면 중복 출제된다.
@@ -25144,6 +25144,9 @@ body { overflow-x: clip; }
     var list = rwList().slice(0, RV_CAP);
     rws.queue = [];
     for (var i = 0; i < list.length; i++) rws.queue.push(list[i].id);
+    // B-4: 한 판의 분모는 시작할 때 정한 단어 수로 고정한다.
+    // (평가할 때마다 대기열에서 빼면 분모가 줄어 '뒤로 가는' 것처럼 보였다)
+    rws.total = rws.queue.length;
     rws.idx = 0;
     rws.doneCount = 0;
     rws.flipped = false;
@@ -25162,7 +25165,8 @@ body { overflow-x: clip; }
     var goal = rvCatGoalMet("words");
     var h = '<div class="card vw-card rv-done-card">';
     h += '<div class="rv-done-emoji">🎉</div>';
-    h += '<div class="rv-done-title">단어 ' + rws.doneCount + "개 복습 완료</div>";
+    var doneN = Math.min(rws.total || rws.doneCount, rws.doneCount);
+    h += '<div class="rv-done-title">단어 ' + doneN + "개 복습 완료</div>";
     h += '<div class="rv-done-sub">' + (more
       ? "오늘 20개 목표를 채웠어요 · 남은 " + more + "개는 '20개 더'로 볼 수 있어요."
       : "오늘 복습할 단어를 다 봤어요.") + "</div>";
@@ -25200,7 +25204,15 @@ body { overflow-x: clip; }
     }
     var h = '<div class="card vw-card">';
     h += '<div class="app-note-slot">' + appNoteHTML() + "</div>";
-    h += '<div class="vw-progress"><span>' + (rws.idx + 1) + " / " + rws.queue.length + "</span><span>" +
+    // B-4: 분모는 이번 판의 전체 단어 수로 고정, 분자는 '이번 판에서 평가한 수 + 1'.
+    // '모름'으로 다시 넣은 단어가 남아 있으면 오른쪽에 '다시 N개'로 알려 준다.
+    var rwTot = rws.total || rws.queue.length;
+    var rwPos = Math.min(rws.doneCount + 1, rwTot);
+    var rwRedo = 0;
+    for (var qi = 0; qi < rws.queue.length; qi++) {
+      if (rws.againIds && rws.againIds[rws.queue[qi]]) rwRedo++;
+    }
+    h += '<div class="vw-progress"><span>' + rwPos + " / " + rwTot + (rwRedo ? " · 다시 " + rwRedo + "개" : "") + "</span><span>" +
       esc((DECK_EMOJI[cur.deck] || "") + " " + (DECK_NAMES[cur.deck] || "내 단어")) + "</span></div>";
     h += '<div class="vw-flip" id="rwFlip" role="button" tabindex="0" aria-label="카드를 눌러 뒤집기">';
     h += '<div class="vw-front"' + (rws.flipped ? " hidden" : "") + ">" +

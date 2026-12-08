@@ -24329,6 +24329,36 @@ body { overflow-x: clip; }
     return changed;
   }
 
+  // 2026-12-09 콘텐츠 수정(독일어 재귀대명사·관용구, 여행영어 한국어, 영·미 철자 통일)을
+  // 이미 저장된 카드에도 반영한다. 저장된 문장·해석이 '옛 문장과 정확히 같을 때'만 바꾸므로
+  // 사용자가 직접 고친 카드는 그대로 두고, 학습 진도(reps·due·ef)도 건드리지 않는다.
+  var PACK_TEXT_FIXES = [
+    ["pack-de-a1-8", "Schwimmen, lesen. Mein Hobby ist, sich mit Freunden zu treffen und das Leben zu genießen.", "Schwimmen, lesen. Mein Hobby ist, mich mit Freunden zu treffen und das Leben zu genießen.", "수영, 독서요. 제 취미는 친구들을 만나고 삶을 즐기는 거예요.\n· 앞의 'Schwimmen, lesen'은 앞사람 대답이라 같이 들립니다. sich mit Freunden treffen = 친구들을 만나다.", "수영, 독서요. 제 취미는 친구들을 만나고 삶을 즐기는 거예요.\n· 앞의 'Schwimmen, lesen'은 앞사람 대답이라 같이 들립니다. sich mit Freunden treffen = 친구들을 만나다 — 주어가 ich이므로 문장에서는 mich로 씁니다."],
+    ["pack-de-a2-44", "Ja, immer noch. Aber es wird vom Tag zu Tag besser.", "Ja, immer noch. Aber es wird von Tag zu Tag besser.", "네, 아직도요. 그래도 날이 갈수록 나아지고 있어요.\n· immer noch = 아직도. von Tag zu Tag = 날이 갈수록. besser werden = 좋아지다.", "네, 아직도요. 그래도 날이 갈수록 나아지고 있어요.\n· immer noch = 아직도. von Tag zu Tag = 날이 갈수록. besser werden = 좋아지다."],
+    ["pack-travel-mom-14", "I'll have a small mocha with cream and a small cappuccino, for here.", "I'll have a small mocha with cream and a small cappuccino, for here.", "작은 모카 크림 올려서, 그리고 작은 카푸치노 하나요. 드시고 갈게요.\n· 한 번에 두 잔을 주문하는 틀: I'll have A and B, for here.", "작은 모카 크림 올려서, 그리고 작은 카푸치노 하나요. 여기서 마실게요.\n· 한 번에 두 잔을 주문하는 틀: I'll have A and B, for here."],
+    ["pack-biz-60", "Honestly, I think you need to go back to the drawing board and think about how to organise your ideas.", "Honestly, I think you need to go back to the drawing board and think about how to organize your ideas.", "솔직히, 처음부터 다시 설계하면서 아이디어를 어떻게 구성할지 고민해야 할 것 같습니다.\n· go back to the drawing board = 처음부터 다시 하다(직역: 도면으로 돌아가다). organise your ideas = 아이디어를 구성하다.", "솔직히, 처음부터 다시 설계하면서 아이디어를 어떻게 구성할지 고민해야 할 것 같습니다.\n· go back to the drawing board = 처음부터 다시 하다(직역: 도면으로 돌아가다). organize your ideas = 아이디어를 구성하다."],
+    ["pack-energy-42", "BloombergNEF predicts that green hydrogen will be cheaper than blue hydrogen by around 2030 and cheaper than grey hydrogen by 2050.", "BloombergNEF predicts that green hydrogen will be cheaper than blue hydrogen by around 2030 and cheaper than gray hydrogen by 2050.", "블룸버그NEF는 그린 수소가 2030년쯤이면 블루 수소보다, 2050년이면 그레이 수소보다 싸질 것으로 봅니다.\n· cheaper than X by 2030 = 2030년까지 X보다 싸지다. predict that + 문장 = ~라고 예측하다.", "블룸버그NEF는 그린 수소가 2030년쯤이면 블루 수소보다, 2050년이면 그레이 수소보다 싸질 것으로 봅니다.\n· cheaper than X by 2030 = 2030년까지 X보다 싸지다. predict that + 문장 = ~라고 예측하다."],
+    ["pack-energy-66", "When coal or natural gas is burnt to move a steam turbine, the majority of that heat is lost to the environment.", "When coal or natural gas is burned to move a steam turbine, the majority of that heat is lost to the environment.", "석탄이나 천연가스를 태워 증기 터빈을 돌릴 때, 그 열의 대부분은 환경으로 빠져나갑니다.\n· be burnt = 연소되다. move a steam turbine = 증기 터빈을 돌리다. be lost to ~ = ~로 손실되다.", "석탄이나 천연가스를 태워 증기 터빈을 돌릴 때, 그 열의 대부분은 환경으로 빠져나갑니다.\n· be burned = 연소되다. move a steam turbine = 증기 터빈을 돌리다. be lost to ~ = ~로 손실되다."],
+    ["pack-talk-11", "But yeah, I'd say generally something that someone has clearly personalised about themselves and they've made a conscious effort for.", "But yeah, I'd say generally something that someone has clearly personalized about themselves and they've made a conscious effort for.", "그래도 보통은, 상대가 분명히 자기 취향으로 꾸며 놓고 일부러 신경 쓴 부분을 말하는 것 같아요.\n· personalised = 자신에 맞게 꾸민. make a conscious effort = 의식적으로 노력하다. 칭찬은 상대가 '선택한 것'에 하라는 조언입니다.", "그래도 보통은, 상대가 분명히 자기 취향으로 꾸며 놓고 일부러 신경 쓴 부분을 말하는 것 같아요.\n· personalized = 자신에 맞게 꾸민. make a conscious effort = 의식적으로 노력하다. 칭찬은 상대가 '선택한 것'에 하라는 조언입니다."],
+    ["pack-travel-mom-67", "We went on a walking tour of the centre and the Vatican.", "We went on a walking tour of the center and the Vatican.", "도심과 바티칸을 도보 투어로 둘러봤어요.\n· go on a walking tour = 도보 투어를 하다. the centre = 도심.", "도심과 바티칸을 도보 투어로 둘러봤어요.\n· go on a walking tour = 도보 투어를 하다. the center = 도심."],
+    ["pack-travel-mom-73", "Once you know the best routes, you can get anywhere in the city centre quite fast.", "Once you know the best routes, you can get anywhere in the city center quite fast.", "최적 경로만 알면 도심 어디든 꽤 빨리 갈 수 있어요.\n· once ~ = 일단 ~하면. get anywhere = 어디든 가다.", "최적 경로만 알면 도심 어디든 꽤 빨리 갈 수 있어요.\n· once ~ = 일단 ~하면. get anywhere = 어디든 가다."]
+  ];
+
+  function syncCuratedCardText() {
+    var n = 0;
+    for (var i = 0; i < PACK_TEXT_FIXES.length; i++) {
+      var f = PACK_TEXT_FIXES[i];
+      var c = findCard(f[0]);
+      if (!c) continue;
+      var changed = false;
+      if (f[1] && c.sentence === f[1]) { c.sentence = f[2]; changed = true; }
+      if (f[3] && c.meaning === f[3]) { c.meaning = f[4]; changed = true; }
+      if (changed) n++;
+    }
+    if (n) saveStore();
+    return n;
+  }
+
   function findQuestion(id) {
     for (var i = 0; i < state.grammar.length; i++) {
       if (state.grammar[i].id === id) return state.grammar[i];
@@ -26221,6 +26251,7 @@ body { overflow-x: clip; }
     bindVocab();
     seedWords();
     seedGrammar();
+    try { syncCuratedCardText(); } catch (e) {}
     try { milestoneBackfill(); } catch (e) {}
     bindGrammar();
     syncTopbarOffset();

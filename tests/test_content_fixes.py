@@ -16,9 +16,13 @@ test_content_fixes.py — 2026-12-09 콘텐츠 오류 6건 수정 검증 (정적
 Usage:
   python3 tests/test_content_fixes.py
 """
-import os, re, sys
+import functools, http.server, json, os, re, socket, sys, threading, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LIBS = "/workspace/work/_browser_libs/usr/lib/x86_64-linux-gnu"
+if os.path.isdir(LIBS):
+    os.environ["LD_LIBRARY_PATH"] = LIBS + ":" + os.environ.get("LD_LIBRARY_PATH", "")
+
 FAILS = []
 CHECKS = 0
 
@@ -99,10 +103,12 @@ def main():
                "organise", "organised", "organising", "organisation", "centre", "centres",
                "personalised", "personalise", "grey", "burnt", "colour", "favourite",
                "travelling", "programme", "realise", "recognise", "summarise", "apologise"]
+    # 저장된 카드를 고치는 표(PACK_TEXT_FIXES)에는 '옛 문장'이 일부러 들어 있다 — 검사에서 뺐다
+    scan = re.sub(r"var PACK_TEXT_FIXES = \[.*?\n  \];", "", html, flags=re.S)
     hits = []
     for w in british:
-        for m in re.finditer(r"\b%s\b" % w, html, re.I):
-            hits.append((w, html[max(0, m.start() - 40):m.end() + 20].replace("\n", " ")))
+        for m in re.finditer(r"\b%s\b" % w, scan, re.I):
+            hits.append((w, scan[max(0, m.start() - 40):m.end() + 20].replace("\n", " ")))
     check(not hits, "[4] 영·미 철자 통일: 영국식 표기 0곳", "영국식 표기가 남아 있다: %s" % hits[:4])
     check("canceled" in html and "analyzing" in html and "organize" in html and "personalized" in html,
           "[4] 미국식 표기로 바뀌었다(canceled·analyzing·organize·personalized)", "")
@@ -168,9 +174,80 @@ def main():
     check(worst[0] < 0.65, "[5] 문법 prompt 최대 유사도 < 0.65 (사실상 같은 문제 0쌍)",
           "유사도 %.2f — %s ↔ %s" % worst)
 
+    # ---------- 8: 이미 저장된 카드에도 수정 내용이 반영되는가(실행) ----------
+    try:
+        runtime_saved_cards(html)
+    except Exception as e:      # 브라우저를 띄우지 못하는 환경이면 알리고 넘어간다
+        fail("[8] 저장된 카드 동기화 검사 실행 실패: %s" % e)
+
     print("\n%d checks · %d failed" % (CHECKS, len(FAILS)))
     print("ALL PASS" if not FAILS else "%d FAIL" % len(FAILS))
     sys.exit(1 if FAILS else 0)
+
+
+OLD_DE = "Schwimmen, lesen. Mein Hobby ist, sich mit Freunden zu treffen und das Leben zu genießen."
+NEW_DE = "Schwimmen, lesen. Mein Hobby ist, mich mit Freunden zu treffen und das Leben zu genießen."
+
+
+def runtime_saved_cards(html):
+    from playwright.sync_api import sync_playwright
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a, **k):
+            pass
+
+    handler = functools.partial(Quiet, directory=ROOT)
+    sock = socket.socket(); sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]; sock.close()
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    now = int(time.time() * 1000) - 3 * 24 * 3600 * 1000
+
+    def card(cid, sentence, meaning, reps=3):
+        return {"id": cid, "videoId": "Yaelm87PTvg", "start": 191.15, "end": 199.59,
+                "sentence": sentence, "meaning": meaning, "lang": "de", "title": "", "tags": ["독일어"],
+                "reps": reps, "interval": 6, "ef": 2.5, "lapses": 0, "due": now + 3600_000,
+                "createdAt": now, "lastReviewed": now, "sample": False, "mastered": False}
+
+    old_meaning = "수영, 독서요. 제 취미는 친구들을 만나고 삶을 즐기는 거예요.\n· 앞의 'Schwimmen, lesen'은 앞사람 대답이라 같이 들립니다. sich mit Freunden treffen = 친구들을 만나다."
+    st = {
+        "cards": [
+            card("pack-de-a1-8", OLD_DE, old_meaning),                       # 옛 문장 그대로 → 고쳐져야 한다
+            card("pack-de-a2-44", "내가 직접 고친 문장입니다.", "내 해석"),      # 사용자가 고친 카드 → 그대로
+            card("my-own-card", "Ja, immer noch. Aber es wird vom Tag zu Tag besser.", "x"),  # 내 카드 → 그대로
+        ],
+        "settings": {"speed": 1, "gap": 1.5, "loop": True}, "dailyLog": {},
+        "words": [], "wordLog": {}, "wordsSeeded": True, "wordsSeedVersion": 5,
+        "grammar": [], "grammarLog": {}, "grammarSeeded": True,
+        "reviewDay": None, "hints": {}, "milestones": {}, "lastBackupAt": 0,
+    }
+    errs = []
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ko-KR")
+        ctx.add_init_script("(function(){try{localStorage.setItem('shadowAnki.v1', %s)}catch(e){}})()"
+                            % json.dumps(json.dumps(st, ensure_ascii=False)))
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        page.goto("http://127.0.0.1:%d/index.html" % port, wait_until="domcontentloaded")
+        page.wait_for_timeout(1000)
+        saved = {c["id"]: c for c in json.loads(page.evaluate("()=>localStorage.getItem('shadowAnki.v1')"))["cards"]}
+        ctx.close(); b.close()
+    srv.shutdown()
+
+    c = saved.get("pack-de-a1-8") or {}
+    check(c.get("sentence") == NEW_DE, "[8] 저장된 팩 카드의 옛 문장이 새 문장으로 바뀐다", c.get("sentence"))
+    check("여기서" in (c.get("meaning") or "") or "mich로 씁니다" in (c.get("meaning") or ""),
+          "[8] 저장된 팩 카드의 해석도 새 내용으로 바뀐다", (c.get("meaning") or "")[:60])
+    check(c.get("reps") == 3 and c.get("interval") == 6 and (c.get("due") or 0) > 0,
+          "[8] 내용을 바꿔도 학습 진도(reps·interval·due)는 그대로",
+          json.dumps({k: c.get(k) for k in ("reps", "interval", "due")}))
+    check((saved.get("pack-de-a2-44") or {}).get("sentence") == "내가 직접 고친 문장입니다.",
+          "[8] 사용자가 고친 카드는 건드리지 않는다", (saved.get("pack-de-a2-44") or {}).get("sentence"))
+    check((saved.get("my-own-card") or {}).get("sentence") == "Ja, immer noch. Aber es wird vom Tag zu Tag besser.",
+          "[8] 내가 만든 카드는 건드리지 않는다", (saved.get("my-own-card") or {}).get("sentence"))
+    check(not errs, "[8] 콘솔·페이지 오류 0", str(errs[:3]))
+
 
 
 if __name__ == "__main__":

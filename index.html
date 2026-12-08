@@ -1346,6 +1346,40 @@ kbd {
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* 기기 음성 안내처럼 길게 남겨야 하는 안내는 토스트 대신 카드 안에 붙인다.
+   토스트는 화면 아래에 떠서 모바일에서 보기 C·D를 덮고, pointer-events: none 이라
+   보이지 않는 보기를 누르게 만들었다(2026-12-09 B-3). */
+.app-note-slot:empty { display: none; }
+.app-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 9px 9px 9px 12px;
+  border-radius: 11px;
+  background: rgba(124, 140, 255, 0.10);
+  border: 1px solid rgba(124, 140, 255, 0.30);
+  text-align: left;
+}
+.app-note .an-t { flex: 1 1 auto; font-size: 12.5px; line-height: 1.5; color: var(--text); font-weight: 600; }
+.app-note .an-x {
+  flex: none; width: 28px; height: 28px; min-height: 28px; padding: 0;
+  border-radius: 8px; border: 1px solid var(--line-strong); background: transparent;
+  color: var(--muted); font-size: 13px; line-height: 1;
+}
+
+/* 유닛 한 판 완료 요약 — 카드 안 목록은 왼쪽 정렬 */
+.gr-done-list { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 2px; text-align: left; }
+.gr-done-item {
+  display: flex; align-items: flex-start; gap: 8px; padding: 9px 11px;
+  border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03);
+  font-size: 12.5px; line-height: 1.5;
+}
+.gr-done-item .dn { flex: none; font-weight: 800; color: var(--muted-2); }
+.gr-done-item .dt { flex: 1 1 auto; color: var(--text); }
+.gr-done-item .da { flex: none; font-weight: 800; color: #8bf0c4; }
+.gr-done-item.no .da { color: #ffb4a8; }
+
 /* ---------------- misc ---------------- */
 .muted { color: var(--muted); }
 .small { font-size: 12.5px; }
@@ -1817,12 +1851,18 @@ kbd {
   /* 문법 문제 카드는 하단 이동 바가 마지막 줄을 덮을 때만 그 높이만큼 비운다.
      상시 122px 는 문제 카드 아래 큰 빈 공간으로 보였다(2026-12-06 지적) */
   #grMount .gr-card { padding-bottom: 16px; }
+  /* 완료 요약 카드에는 하단 이동 바가 없으니 아래 여백을 비우지 않는다 */
+  #grMount .gr-done-card { padding-bottom: 20px; }
   body.gr-nav-covers #grMount .gr-card { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   /* 평가 스낵바는 하단 바(2줄짜리 평가 바 포함) 위, 일반 안내 토스트는 그보다 더 위 */
   .undo-toast { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); padding: 8px 8px 8px 13px; gap: 8px; max-width: min(94vw, 460px); }
   .undo-toast .undo-msg { font-size: 13.5px; }
   .undo-toast .undo-btn { min-height: 46px; padding: 10px 15px; font-size: 14.5px; }
   .toast { bottom: calc(198px + env(safe-area-inset-bottom, 0px)); font-size: 15px; }
+  .app-note { padding: 10px 10px 10px 13px; }
+  .app-note .an-t { font-size: 14px; line-height: 1.5; }
+  .app-note .an-x { width: 34px; height: 34px; min-height: 34px; font-size: 15px; }
+  .gr-done-item { font-size: 14px; }
 }
 
 /* 복습 서브탭 줄 (R-04): 시니어 기준 15px · 44px. 언어 필터는 둘째 줄로 내려
@@ -2777,6 +2817,7 @@ body { overflow-x: clip; }
     <div class="vw-decks" id="vwDecks" role="group" aria-label="단어 묶음"></div>
 
     <div class="card vw-card">
+      <div class="app-note-slot" id="vwNoteSlot"></div>
       <div class="vw-progress"><span id="vwPos">0 / 0</span><span id="vwDeckName">—</span></div>
       <div class="vw-flip" id="vwFlip" role="button" tabindex="0" aria-label="카드를 눌러 뒤집기">
         <div class="vw-front" id="vwFront">
@@ -2985,6 +3026,28 @@ body { overflow-x: clip; }
     t.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+
+  // 카드 안에 남는 안내(기기 음성 안내 등). 토스트는 화면 위에 떠서 모바일에서
+  // 보기 C·D를 덮고 터치가 그대로 통과해 엉뚱한 보기가 눌렸다 → 카드 맨 위에 인라인으로 붙인다.
+  var appNote = "";
+  function appNoteHTML() {
+    if (!appNote) return "";
+    return '<div class="app-note" role="status">' +
+      '<span class="an-t">' + esc(appNote) + "</span>" +
+      '<button type="button" class="an-x" data-noteclose="1" aria-label="안내 닫기">✕</button></div>';
+  }
+  function syncAppNote() {
+    var slots = document.querySelectorAll(".app-note-slot");
+    for (var i = 0; i < slots.length; i++) slots[i].innerHTML = appNoteHTML();
+  }
+  function appNotice(msg) {
+    appNote = String(msg || "");
+    syncAppNote();
+  }
+  function closeAppNote() {
+    appNote = "";
+    syncAppNote();
   }
 
   function uid() {
@@ -4173,8 +4236,8 @@ body { overflow-x: clip; }
         {
           id: "pack-biz-60",
           videoId: "1hJOKm01F10", start: 218.03, end: 223.62,
-          sentence: "Honestly, I think you need to go back to the drawing board and think about how to organise your ideas.",
-          meaning: "솔직히, 처음부터 다시 설계하면서 아이디어를 어떻게 구성할지 고민해야 할 것 같습니다.\n· go back to the drawing board = 처음부터 다시 하다(직역: 도면으로 돌아가다). organise your ideas = 아이디어를 구성하다.",
+          sentence: "Honestly, I think you need to go back to the drawing board and think about how to organize your ideas.",
+          meaning: "솔직히, 처음부터 다시 설계하면서 아이디어를 어떻게 구성할지 고민해야 할 것 같습니다.\n· go back to the drawing board = 처음부터 다시 하다(직역: 도면으로 돌아가다). organize your ideas = 아이디어를 구성하다.",
           tags: ["비즈니스", "피드백", "직접적"], level: "B2"
         },
         {
@@ -4629,7 +4692,7 @@ body { overflow-x: clip; }
         {
           id: "pack-energy-42",
           videoId: "AGTjKJHu99c", start: 522.1, end: 530.6,
-          sentence: "BloombergNEF predicts that green hydrogen will be cheaper than blue hydrogen by around 2030 and cheaper than grey hydrogen by 2050.",
+          sentence: "BloombergNEF predicts that green hydrogen will be cheaper than blue hydrogen by around 2030 and cheaper than gray hydrogen by 2050.",
           meaning: "블룸버그NEF는 그린 수소가 2030년쯤이면 블루 수소보다, 2050년이면 그레이 수소보다 싸질 것으로 봅니다.\n· cheaper than X by 2030 = 2030년까지 X보다 싸지다. predict that + 문장 = ~라고 예측하다.",
           tags: ["에너지", "수소", "전망"], level: "B2"
         },
@@ -4797,8 +4860,8 @@ body { overflow-x: clip; }
         {
           id: "pack-energy-66",
           videoId: "EVJkq4iu7bk", start: 253.52, end: 259.9,
-          sentence: "When coal or natural gas is burnt to move a steam turbine, the majority of that heat is lost to the environment.",
-          meaning: "석탄이나 천연가스를 태워 증기 터빈을 돌릴 때, 그 열의 대부분은 환경으로 빠져나갑니다.\n· be burnt = 연소되다. move a steam turbine = 증기 터빈을 돌리다. be lost to ~ = ~로 손실되다.",
+          sentence: "When coal or natural gas is burned to move a steam turbine, the majority of that heat is lost to the environment.",
+          meaning: "석탄이나 천연가스를 태워 증기 터빈을 돌릴 때, 그 열의 대부분은 환경으로 빠져나갑니다.\n· be burned = 연소되다. move a steam turbine = 증기 터빈을 돌리다. be lost to ~ = ~로 손실되다.",
           tags: ["에너지", "발전", "열효율"], level: "B2"
         },
         {
@@ -5824,8 +5887,8 @@ body { overflow-x: clip; }
         {
           id: "pack-talk-11",
           videoId: "rPgykzyHg6I", start: 474, end: 481.3,
-          sentence: "But yeah, I'd say generally something that someone has clearly personalised about themselves and they've made a conscious effort for.",
-          meaning: "그래도 보통은, 상대가 분명히 자기 취향으로 꾸며 놓고 일부러 신경 쓴 부분을 말하는 것 같아요.\n· personalised = 자신에 맞게 꾸민. make a conscious effort = 의식적으로 노력하다. 칭찬은 상대가 '선택한 것'에 하라는 조언입니다.",
+          sentence: "But yeah, I'd say generally something that someone has clearly personalized about themselves and they've made a conscious effort for.",
+          meaning: "그래도 보통은, 상대가 분명히 자기 취향으로 꾸며 놓고 일부러 신경 쓴 부분을 말하는 것 같아요.\n· personalized = 자신에 맞게 꾸민. make a conscious effort = 의식적으로 노력하다. 칭찬은 상대가 '선택한 것'에 하라는 조언입니다.",
           tags: ["일상", "스몰토크", "칭찬"], level: "B2"
         },
         {
@@ -6504,8 +6567,8 @@ body { overflow-x: clip; }
         {
           id: "pack-de-a1-8",
           videoId: "Yaelm87PTvg", start: 191.15, end: 199.59,
-          sentence: "Schwimmen, lesen. Mein Hobby ist, sich mit Freunden zu treffen und das Leben zu genießen.",
-          meaning: "수영, 독서요. 제 취미는 친구들을 만나고 삶을 즐기는 거예요.\n· 앞의 'Schwimmen, lesen'은 앞사람 대답이라 같이 들립니다. sich mit Freunden treffen = 친구들을 만나다.",
+          sentence: "Schwimmen, lesen. Mein Hobby ist, mich mit Freunden zu treffen und das Leben zu genießen.",
+          meaning: "수영, 독서요. 제 취미는 친구들을 만나고 삶을 즐기는 거예요.\n· 앞의 'Schwimmen, lesen'은 앞사람 대답이라 같이 들립니다. sich mit Freunden treffen = 친구들을 만나다 — 주어가 ich이므로 문장에서는 mich로 씁니다.",
           tags: ["독일어", "A2", "취미"], level: "A2"
         },
         {
@@ -7065,7 +7128,7 @@ body { overflow-x: clip; }
         {
           id: "pack-de-a2-44",
           videoId: "CtxKpeYfKvw", start: 222.68, end: 226.27,
-          sentence: "Ja, immer noch. Aber es wird vom Tag zu Tag besser.",
+          sentence: "Ja, immer noch. Aber es wird von Tag zu Tag besser.",
           meaning: "네, 아직도요. 그래도 날이 갈수록 나아지고 있어요.\n· immer noch = 아직도. von Tag zu Tag = 날이 갈수록. besser werden = 좋아지다.",
           tags: ["독일어", "A2", "건강"], level: "A2"
         },
@@ -7238,7 +7301,7 @@ body { overflow-x: clip; }
           id: "pack-travel-mom-14",
           videoId: "SLC1Rdaxdj8", start: 257.66, end: 263.15,
           sentence: "I'll have a small mocha with cream and a small cappuccino, for here.",
-          meaning: "작은 모카 크림 올려서, 그리고 작은 카푸치노 하나요. 드시고 갈게요.\n· 한 번에 두 잔을 주문하는 틀: I'll have A and B, for here.",
+          meaning: "작은 모카 크림 올려서, 그리고 작은 카푸치노 하나요. 여기서 마실게요.\n· 한 번에 두 잔을 주문하는 틀: I'll have A and B, for here.",
           tags: ["여행", "카페", "주문"], level: "A2"
         },
         {
@@ -7598,8 +7661,8 @@ body { overflow-x: clip; }
         {
           id: "pack-travel-mom-67",
           videoId: "E9pFeMKZR1I", start: 287.0, end: 291.28,
-          sentence: "We went on a walking tour of the centre and the Vatican.",
-          meaning: "도심과 바티칸을 도보 투어로 둘러봤어요.\n· go on a walking tour = 도보 투어를 하다. the centre = 도심.",
+          sentence: "We went on a walking tour of the center and the Vatican.",
+          meaning: "도심과 바티칸을 도보 투어로 둘러봤어요.\n· go on a walking tour = 도보 투어를 하다. the center = 도심.",
           tags: ["여행", "관광", "투어"], level: "B1"
         },
         {
@@ -7640,7 +7703,7 @@ body { overflow-x: clip; }
         {
           id: "pack-travel-mom-73",
           videoId: "5WGDTOm3xRk", start: 99.1, end: 104.14,
-          sentence: "Once you know the best routes, you can get anywhere in the city centre quite fast.",
+          sentence: "Once you know the best routes, you can get anywhere in the city center quite fast.",
           meaning: "최적 경로만 알면 도심 어디든 꽤 빨리 갈 수 있어요.\n· once ~ = 일단 ~하면. get anywhere = 어디든 가다.",
           tags: ["여행", "교통", "길찾기"], level: "B1"
         },
@@ -20402,6 +20465,7 @@ body { overflow-x: clip; }
     el("vwList").innerHTML = rows.length ? rows.join("") :
       '<div class="vw-empty">조건에 맞는 단어가 없어요. 검색어나 묶음을 바꿔보세요.</div>';
     el("vwListMeta").textContent = "보기 " + words.length + " / " + state.words.length + "개";
+    try { syncAppNote(); } catch (e) {}
     updateWordBadge();
   }
 
@@ -20568,7 +20632,7 @@ body { overflow-x: clip; }
     var p = vwPickVoice(tag);
     var label = tag === "en-US" ? "미국식" : tag === "en-GB" ? "영국식" : "독일어";
     if (!p.voice && tag.indexOf("de") === 0) {
-      toast("이 기기에는 독일어 음성이 없어요. 기기 설정에서 독일어 음성을 추가하면 들을 수 있어요.");
+      appNotice("이 기기에는 독일어 음성이 없어요. 기기 설정에서 독일어 음성을 추가하면 들을 수 있어요.");
       return;
     }
     if (tag === "en-US" || tag === "en-GB") lastSayTag = tag;   // '소리 다시 듣기'는 마지막 발음을 기억한다
@@ -20583,10 +20647,11 @@ body { overflow-x: clip; }
       if (!vw.voiceWarn[missKey]) {
         vw.voiceWarn[missKey] = 1;
         if (tag === "en-GB" || tag === "en-US") {
-          toast("이 기기에는 " + label + "(" + tag + ") 전용 음성이 없어요. 그래서 다른 영어 음성과 똑같이 들릴 수 있어요 — 기기 설정 > 텍스트 음성 변환(TTS)에서 English (" +
+          // 길어서 토스트로 띄우면 모바일에서 보기 C·D를 덮었다 — 카드 안 안내로 남긴다(B-3)
+          appNotice("이 기기에는 " + label + "(" + tag + ") 전용 음성이 없어요. 그래서 다른 영어 음성과 똑같이 들릴 수 있어요. 기기 설정 > 텍스트 음성 변환(TTS)에서 English (" +
             (tag === "en-GB" ? "United Kingdom" : "United States") + ") 음성을 설치하면 달라져요.");
         } else {
-          toast("이 기기의 기본 음성으로 읽어요. (" + label + " 전용 음성 없음)");
+          appNotice("이 기기의 기본 음성으로 읽어요. (" + label + " 전용 음성 없음)");
         }
       }
     }
@@ -20594,7 +20659,7 @@ body { overflow-x: clip; }
       var key = tag + "|" + (p.voice.lang || "");
       if (!vw.voiceWarn[key]) {
         vw.voiceWarn[key] = 1;
-        toast("이 기기에는 " + label + " 음성이 없어 " + p.voice.lang + " 음성으로 읽어요.");
+        appNotice("이 기기에는 " + label + " 음성이 없어 " + p.voice.lang + " 음성으로 읽어요.");
       }
     }
     if (btn) {
@@ -20697,6 +20762,7 @@ body { overflow-x: clip; }
     if (!pane) return;
 
     pane.addEventListener("click", function (e) {
+      if (e.target.closest("[data-noteclose]")) { closeAppNote(); return; }
       var deckBtn = e.target.closest("[data-wdeck]");
       if (deckBtn) {
         vwSetDeck(deckBtn.getAttribute("data-wdeck"));
@@ -20942,9 +21008,9 @@ body { overflow-x: clip; }
     /* ---------- Unit 2: 현재완료진행 ---------- */
     {
       id: "g2-1", unit: "u2",
-      prompt: "It ____ for two hours, so the site visit is cancelled.",
+      prompt: "It ____ for two hours, so the site visit is canceled.",
       options: ["has been raining", "has been rained", "is rained", "rains"], answer: 0,
-      full: "It has been raining for two hours, so the site visit is cancelled.",
+      full: "It has been raining for two hours, so the site visit is canceled.",
       kr: "두 시간째 비가 오고 있어서 현장 방문이 취소됐다.",
       ko: "for two hours 동안 계속된 일이 지금 결과로 이어지므로 현재완료진행(has been raining)입니다.",
       wrongKo: { 1: "has been rained는 수동형인데, rain은 자동사라 수동태로 쓸 수 없습니다.", 2: "is rained는 현재 수동인데 rain은 수동이 될 수 없고, for two hours의 지속도 담지 못합니다.", 3: "rains는 현재시제라 두 시간째 계속되고 있다는 진행·지속을 나타내지 못합니다." },
@@ -20991,11 +21057,11 @@ body { overflow-x: clip; }
     {
       id: "g2-6", unit: "u2",
       prompt: "I ____ the same dataset since Monday, and I'm still not done.",
-      options: ["have been analysing", "have been analysed", "am analysing", "analyse"], answer: 0,
-      full: "I have been analysing the same dataset since Monday, and I'm still not done.",
+      options: ["have been analyzing", "have been analyzed", "am analyzing", "analyze"], answer: 0,
+      full: "I have been analyzing the same dataset since Monday, and I'm still not done.",
       kr: "나는 월요일부터 같은 데이터셋을 계속 분석하고 있는데 아직 끝나지 않았다.",
       ko: "since Monday부터 지금까지 이어지는 동작에는 현재완료진행(have been -ing)을 씁니다.",
-      wrongKo: { 1: "have been analysed는 수동이라 '내가 분석되어 왔다'가 되어, 내가 분석해 온 능동 의미와 다릅니다.", 2: "am analysing은 지금 이 순간만 말하므로 since Monday부터 이어져 온 기간을 담지 못합니다.", 3: "analyse는 현재시제라 월요일부터 계속 분석 중이라는 진행·지속을 나타내지 못합니다." },
+      wrongKo: { 1: "have been analyzed는 수동이라 '내가 분석되어 왔다'가 되어, 내가 분석해 온 능동 의미와 다릅니다.", 2: "am analyzing은 지금 이 순간만 말하므로 since Monday부터 이어져 온 기간을 담지 못합니다.", 3: "analyze는 현재시제라 월요일부터 계속 분석 중이라는 진행·지속을 나타내지 못합니다." },
     },
     {
       id: "g2-7", unit: "u2",
@@ -21096,9 +21162,9 @@ body { overflow-x: clip; }
     /* ---------- Unit 4: 미래 표현 ---------- */
     {
       id: "g4-1", unit: "u4",
-      prompt: "A: The printer is jammed again.  B: Don't worry, I ____ it before the meeting.",
+      prompt: "A: The printer is jammed again. B: Don't worry, I ____ it before the meeting.",
       options: ["will fix", "will fixing", "am fix", "fixes"], answer: 0,
-      full: "Don't worry, I will fix it before the meeting.",
+      full: "A: The printer is jammed again. B: Don't worry, I will fix it before the meeting.",
       kr: "걱정 마세요, 회의 전에 제가 고칠게요.",
       ko: "그 자리에서 즉석으로 결정한 일에는 will을 씁니다(이미 정해 둔 계획은 be going to). will 뒤에는 동사원형만 옵니다.",
       wrongKo: { 1: "will fixing은 조동사 will 뒤에 -ing가 온 잘못된 형태입니다(will fix).", 2: "am fix는 be동사 뒤에 동사원형이 온 잘못된 형태이고, 즉석 결정에도 will이 맞습니다.", 3: "fixes는 현재시제 습관이라 '회의 전에 내가 고칠게'라는 즉석 결정·의지를 나타내지 못합니다." },
@@ -21209,9 +21275,9 @@ body { overflow-x: clip; }
     },
     {
       id: "g5-5", unit: "u5",
-      prompt: "In Korea, drivers ____ to carry a licence at all times.",
+      prompt: "In Korea, drivers ____ to carry a license at all times.",
       options: ["have", "must", "should", "can"], answer: 0,
-      full: "In Korea, drivers have to carry a licence at all times.",
+      full: "In Korea, drivers have to carry a license at all times.",
       kr: "한국에서는 운전자가 항상 면허증을 소지해야 한다.",
       ko: "have to는 외부 규정·제도에 따른 의무이고, 뒤에 to를 붙여 have to + 동사원형으로 씁니다.",
       wrongKo: { 1: "must 뒤에는 to를 쓰지 않으므로 must to carry는 형태가 틀립니다.", 2: "should 뒤에도 to를 쓰지 않으므로 should to carry는 형태가 틀립니다.", 3: "can 뒤에는 to를 쓰지 않고, '소지해야 한다'는 규정상 의무도 나타내지 못합니다." },
@@ -21956,9 +22022,9 @@ body { overflow-x: clip; }
     /* ---------- Unit 16: 분사·분사구문 (신설 6문제) ---------- */
     {
       id: "g16-1", unit: "u16",
-      prompt: "The results were ____, so we cancelled the next test.",
+      prompt: "The results were ____, so we canceled the next test.",
       options: ["disappointing", "disappointed", "disappoint", "to disappoint"], answer: 0,
-      full: "The results were disappointing, so we cancelled the next test.",
+      full: "The results were disappointing, so we canceled the next test.",
       kr: "결과가 실망스러워서 우리는 다음 시험을 취소했다.",
       ko: "-ing 분사는 '~하게 만드는' 성질을 나타내므로 감정을 일으키는 주어에는 -ing 형태를 씁니다.",
       wrongKo: { 1: "disappointed는 '실망한'이라는 감정 상태라, 실망을 주는 쪽인 results에는 맞지 않습니다.", 2: "disappoint는 동사원형이라 be동사 뒤 보어 자리에 쓸 수 없습니다.", 3: "to disappoint는 to부정사라 were 뒤에서 형용사 역할을 하지 못합니다." },
@@ -22547,9 +22613,9 @@ body { overflow-x: clip; }
     },
     {
       id: "g19-10", unit: "u19",
-      prompt: "____ I known the meeting was cancelled, I wouldn't have driven in.",
+      prompt: "____ I known the meeting was canceled, I wouldn't have driven in.",
       options: ["Should", "If", "Had", "Have"], answer: 2,
-      full: "Had I known the meeting was cancelled, I wouldn't have driven in.",
+      full: "Had I known the meeting was canceled, I wouldn't have driven in.",
       kr: "회의가 취소된 걸 알았더라면 차를 몰고 오지 않았을 텐데.",
       ko: "조건의 접속사를 생략한 가정법에서는 조동사를 주어 앞에 두는 도치를 씁니다.",
       wrongKo: { 0: "Should는 '혹시 ~한다면'이라는 조건에 쓰여, 과거 사실의 반대를 가정하는 이 문장에는 맞지 않습니다.", 1: "If가 오면 뒤가 I known이 되어 과거완료가 빠진 문장이 되므로 빈칸 하나로 문장이 완성되지 않습니다.", 3: "Have I known은 현재완료 의문문 형태라 과거 사실의 반대를 가정하지 못합니다." }
@@ -23004,12 +23070,12 @@ body { overflow-x: clip; }
     },
     {
       id: "g5-10", unit: "u5",
-      prompt: "All visitors ____ wear safety goggles in this area — it's a company rule.",
-      options: ["must", "might", "could", "would"], answer: 0,
-      full: "All visitors must wear safety goggles in this area — it's a company rule.",
-      kr: "모든 방문객은 이 구역에서 보안경을 써야 한다. 회사 규칙이다.",
-      ko: "회사 규칙에 따른 강한 의무는 must로 나타냅니다.",
-      wrongKo: { 1: "might는 가능성이라 규칙에 따른 의무를 나타내지 못합니다.", 2: "could는 가능성·능력이라 '반드시 해야 한다'는 뜻이 없습니다.", 3: "would는 가정이나 과거의 습관을 말합니다." }
+      prompt: "Visitors ____ to sign in at the front desk before entering the plant.",
+      options: ["ought", "must", "should", "may"], answer: 0,
+      full: "Visitors ought to sign in at the front desk before entering the plant.",
+      kr: "방문객은 공장에 들어가기 전에 안내 데스크에서 서명해야 한다.",
+      ko: "ought to는 must처럼 강한 의무를 말하되 to를 함께 씁니다. 빈칸 뒤에 to가 있으므로 빈칸에는 ought만 들어갑니다.",
+      wrongKo: { 1: "must는 to 없이 동사원형을 씁니다(must sign in). 빈칸 뒤의 to와 붙이면 must to가 되어 틀립니다.", 2: "should도 to 없이 동사원형을 씁니다(should sign in).", 3: "may는 허가·가능성이라 의무를 나타내지 않고, may to도 틀린 형태입니다." }
     },
     {
       id: "g6-9", unit: "u6",
@@ -23067,12 +23133,12 @@ body { overflow-x: clip; }
     },
     {
       id: "g9-9", unit: "u9",
-      prompt: "The engineer ____ designed the reactor will join the call.",
-      options: ["who", "which", "whose", "whom"], answer: 0,
-      full: "The engineer who designed the reactor will join the call.",
-      kr: "반응기를 설계한 엔지니어가 통화에 참여할 것이다.",
-      ko: "사람 선행사를 받고 뒤 절에서 주어 역할을 하므로 주격 관계대명사 who를 씁니다.",
-      wrongKo: { 1: "which는 사물 선행사에 쓰므로 사람인 the engineer를 받지 못합니다.", 2: "whose는 소유격이라 뒤에 명사가 와야 합니다.", 3: "whom은 목적격이라 주어 자리(designed의 주어)에 쓸 수 없습니다." }
+      prompt: "I still remember the day ____ we first ran the reactor together.",
+      options: ["when", "which", "who", "whose"], answer: 0,
+      full: "I still remember the day when we first ran the reactor together.",
+      kr: "우리가 처음 함께 반응기를 가동한 날을 아직 기억한다.",
+      ko: "시간 선행사 the day 뒤에서 '그날'을 나타내는 관계부사는 when입니다.",
+      wrongKo: { 1: "which는 뒤 절에 빠진 주어·목적어를 채우는 관계대명사라, 완전한 절이 오는 이 자리에는 쓸 수 없습니다(on which라야 맞습니다).", 2: "who는 사람 선행사에 쓰므로 the day를 받지 못합니다.", 3: "whose는 소유격이라 뒤에 명사가 와야 합니다." }
     },
     {
       id: "g9-10", unit: "u9",
@@ -23616,12 +23682,12 @@ body { overflow-x: clip; }
     },
     {
       id: "g25-8", unit: "u25",
-      prompt: "The mixture is not warm ____ for the reaction to start.",
-      options: ["enough", "too", "very", "so"], answer: 0,
-      full: "The mixture is not warm enough for the reaction to start.",
-      kr: "그 혼합물은 반응이 시작되기에 충분히 따뜻하지 않다.",
-      ko: "형용사 뒤에서 '~하기에 충분히'를 나타낼 때는 enough를 씁니다.",
-      wrongKo: { 1: "too는 '너무 ~해서'라는 부정적 결과를 나타내 뜻이 반대입니다.", 2: "very는 정도만 강조할 뿐 '충분히'라는 뜻이 없습니다.", 3: "so는 that절과 함께 쓰는 형태라 for ... to와 짝이 맞지 않습니다." }
+      prompt: "The reaction was ____ violent that the flask cracked.",
+      options: ["so", "too", "very", "enough"], answer: 0,
+      full: "The reaction was so violent that the flask cracked.",
+      kr: "반응이 너무 격렬해서 플라스크가 깨졌다.",
+      ko: "so + 형용사 + that절은 '너무 ~해서 …하다'를 나타냅니다.",
+      wrongKo: { 1: "too는 that절과 짝을 이루지 않고 too ... to 형태로 씁니다.", 2: "very는 that절을 이끌지 못합니다(very violent that ...).", 3: "enough는 형용사 뒤에 와야 합니다(violent enough)." }
     },
     {
       id: "g25-9", unit: "u25",
@@ -24317,14 +24383,44 @@ body { overflow-x: clip; }
     return gr.unit === "all" || q.unit === gr.unit;
   }
 
+  // '푼 문제'의 기준은 한 곳에서만 정한다 — 오답(모름)도 lastReviewed가 남으므로 '푼 문제'다.
+  // 예전에는 미리보기만 reps > 0 으로 세서 머리말 '학습한 문제 1 / 5' 와
+  // '푼 문제 0/5 · 틀린 문제 1' 이 같이 보였다(2026-12-09 B-2).
+  function grIsDone(q) {
+    return !!q && (!!q.mastered || studiedOnce(q));
+  }
+
   function grUnitSolved(unitId) {
     var n = 0;
     for (var i = 0; i < state.grammar.length; i++) {
       var q = state.grammar[i];
       if (q.unit !== unitId) continue;
-      if (q.mastered || studiedOnce(q)) n++;
+      if (grIsDone(q)) n++;
     }
     return n;
+  }
+
+  // 유닛의 문제를 화면 목록과 같은 순서(만든 순서)로 — 미리보기 번호와 세션 순서를 맞춘다
+  function grUnitQuestions(unitId) {
+    var out = [];
+    for (var i = 0; i < state.grammar.length; i++) {
+      if (state.grammar[i].unit === unitId) out.push(state.grammar[i]);
+    }
+    out.sort(function (a, b) { return a.createdAt - b.createdAt; });
+    return out;
+  }
+
+  // 완료 화면의 '다음 유닛' — 문제가 있는 유닛 중 순서상 바로 다음
+  function grNextUnitId(unitId) {
+    var idx = -1;
+    for (var i = 0; i < GRAMMAR_UNITS.length; i++) {
+      if (GRAMMAR_UNITS[i].id === unitId) { idx = i; break; }
+    }
+    if (idx < 0) return null;
+    for (var k = idx + 1; k < GRAMMAR_UNITS.length; k++) {
+      if (grUnitTotal(GRAMMAR_UNITS[k].id) > 0) return GRAMMAR_UNITS[k].id;
+    }
+    return null;
   }
 
   function grUnitTotal(unitId) {
@@ -24345,7 +24441,7 @@ body { overflow-x: clip; }
     for (var i = 0; i < state.grammar.length; i++) {
       var q = state.grammar[i];
       if (!grInUnit(q)) continue;
-      if (q.mastered || studiedOnce(q)) n++;
+      if (grIsDone(q)) n++;
     }
     return n;
   }
@@ -24439,8 +24535,7 @@ body { overflow-x: clip; }
   function grSolvedCount() {
     var n = 0;
     for (var i = 0; i < state.grammar.length; i++) {
-      var q = state.grammar[i];
-      if (q.mastered || studiedOnce(q)) n++;
+      if (grIsDone(state.grammar[i])) n++;
     }
     return n;
   }
@@ -24599,6 +24694,11 @@ body { overflow-x: clip; }
     this.overridden = false;
     this.doneCount = 0;
     this.finished = false;
+    // 문법 탭의 한 판은 시작할 때 모은 문제 목록으로 끝난다(끝나면 완료 요약).
+    // 복습 한 판(kind === "review")만 오답을 뒤에 다시 넣는 별도 규칙을 쓴다.
+    this.unitId = gr.unit || "all";   // 완료 화면이 보여 줄 유닛("all" = 전체)
+    this.uFirst = {};     // 문제별 첫 시도 결과(1 정답 / 0 오답)
+    this.uLast = {};      // 문제별 마지막 결과(다시 풀었을 때 반영)
   }
 
   GRSession.prototype.prepare = function () {
@@ -24609,14 +24709,47 @@ body { overflow-x: clip; }
     this.order = grShuffle();
   };
 
+  // 한 판을 연다 — 문제 id 목록을 그대로 고정한다(중간에 오답을 넣어 늘리지 않는다).
+  GRSession.prototype.beginPass = function (ids, unitId) {
+    this.againIds = {};
+    this.uFirst = {};
+    this.uLast = {};
+    this.unitId = unitId || gr.unit || "all";
+    this.queue = [];
+    for (var i = 0; i < ids.length; i++) {
+      if (ids[i] && findQuestion(ids[i])) this.queue.push(ids[i]);
+    }
+    this.idx = 0;
+    this.doneCount = 0;
+    this.finished = false;
+    this.prepare();
+    return this.queue.length;
+  };
+
   GRSession.prototype.build = function () {
     var list = this.listFn();
-    this.againIds = {};
     if (this.kind === "review") list = list.slice(0, RV_CAP);
-    this.queue = [];
-    for (var i = 0; i < list.length; i++) this.queue.push(list[i].id);
+    var ids = [];
+    for (var i = 0; i < list.length; i++) ids.push(list[i].id);
+    this.beginPass(ids, this.kind === "review" ? "" : gr.unit);
     if (this.idx >= this.queue.length) this.idx = 0;
-    this.prepare();
+    return this.queue.length;
+  };
+
+  // 유닛 한 판을 시작한다(유닛 미리보기의 'N문제 풀기' · 완료 화면의 '틀린 문제만 다시').
+  GRSession.prototype.startUnit = function (unitId, ids) {
+    var all = grUnitQuestions(unitId);
+    var only = null;
+    if (ids && ids.length) {
+      only = {};
+      for (var k = 0; k < ids.length; k++) only[String(ids[k])] = 1;
+    }
+    var pick = [];
+    for (var i = 0; i < all.length; i++) {
+      if (only && !only[all[i].id]) continue;
+      pick.push(all[i].id);
+    }
+    return this.beginPass(pick, unitId);
   };
 
   GRSession.prototype.startSession = function () {
@@ -24642,10 +24775,11 @@ body { overflow-x: clip; }
   };
 
   GRSession.prototype.html = function () {
-    if (this.kind === "review" && this.finished) return this.completionHTML();
+    if (this.finished) return this.kind === "review" ? this.completionHTML() : this.passCompletionHTML();
     var len = this.queue.length;
     var q = this.current();
     var h = '<div class="card vw-card gr-card">';
+    h += '<div class="app-note-slot">' + appNoteHTML() + "</div>";
     if (!q) {
       h += '<div class="gr-empty">' + esc(this.emptyText) + "</div>";
       h += "</div>";
@@ -24732,6 +24866,71 @@ body { overflow-x: clip; }
     return h;
   };
 
+  // 한 판을 끝냈을 때의 요약. 이전에는 마지막 문제 다음에 1번으로 돌아가 끝난 느낌이 없었다(B-1).
+  GRSession.prototype.passCompletionHTML = function () {
+    var u = this.unitId && this.unitId !== "all" ? GR_UNIT_BY_ID[this.unitId] : null;
+    var total = this.queue.length;
+    var ok = 0, wrong = 0, skipped = 0;
+    var rows = [];
+    for (var i = 0; i < total; i++) {
+      var id = this.queue[i];
+      var q = findQuestion(id);
+      if (!q) continue;
+      var first = this.uFirst[id];
+      var done = (first === 1 || first === 0);
+      var right = first === 1;
+      if (!done) skipped++;
+      else if (right) ok++;
+      else wrong++;
+      if (!right) {
+        rows.push('<div class="gr-done-item no">' +
+          '<span class="dn">' + (i + 1) + "</span>" +
+          '<span class="dt">' + esc(q.prompt) + "</span>" +
+          '<span class="da">' + esc(q.options[q.answer]) + "</span></div>");
+      }
+    }
+    var pct = total ? Math.round((ok / total) * 100) : 0;
+    var nextUnit = u ? grNextUnitId(this.unitId) : null;
+    var h = '<div class="card vw-card rv-done-card gr-done-card">';
+    h += '<div class="rv-done-emoji">' + (wrong + skipped ? "📝" : "🎉") + "</div>";
+    h += '<div class="rv-done-title">' + esc(u ? (u.n + ". " + u.title) : "문법") + " 한 판 완료</div>";
+    h += '<div class="rv-done-sub">' + total + "문제 중 정답 " + ok + "개 · 정답률 " + pct + "%" +
+      (wrong ? " · 틀린 문제 " + wrong + "개" : "") +
+      (skipped ? " · 안 푼 문제 " + skipped + "개" : "") + "</div>";
+    if (!wrong && !skipped) h += '<div class="rv-goal">' + (u ? "이 유닛을 모두 맞혔어요" : "모두 맞혔어요") + " ✅</div>";
+    if (rows.length) h += '<div class="gr-done-list">' + rows.join("") + "</div>";
+    if (wrong || skipped) {
+      h += '<button type="button" class="btn primary wide" data-gretry="1">틀린 문제만 다시 풀기 (' + (wrong + skipped) + ")</button>";
+    }
+    if (u && nextUnit) {
+      var nu = GR_UNIT_BY_ID[nextUnit];
+      h += '<button type="button" class="btn ' + (wrong || skipped ? "ghost" : "primary") + ' wide" data-gnextunit="' + nextUnit + '">다음 유닛 · ' + esc(nu.n + ". " + nu.title) + " →</button>";
+    }
+    h += '<button type="button" class="btn ghost wide" data-grestart="1">' + (u ? "이 유닛 처음부터" : "이 목록 처음부터") + "</button>";
+    h += '<button type="button" class="btn ghost wide" data-gcloseunit="1">문법 목록으로</button>';
+    h += "</div>";
+    return h;
+  };
+
+  // 완료 화면의 '틀린 문제만 다시' — 이번 판에서 첫 시도가 틀렸거나 안 푼 문제만 다시 푼다.
+  GRSession.prototype.retryWrong = function () {
+    var ids = [];
+    for (var i = 0; i < this.queue.length; i++) {
+      var id = this.queue[i];
+      if (this.uFirst[id] === 1) continue;
+      ids.push(id);
+    }
+    if (!ids.length) return 0;
+    return this.beginPass(ids, this.unitId);
+  };
+
+  // 완료 화면의 '처음부터' — 방금 판 문제를 그대로 한 번 더(기한이 바뀌어 목록이 비어도 다시 풀린다)
+  GRSession.prototype.restartPass = function () {
+    var ids = this.queue.slice();
+    if (!ids.length) return 0;
+    return this.beginPass(ids, this.unitId);
+  };
+
   GRSession.prototype.pick = function (i) {
     var q = this.current();
     if (!q || this.answered) return;
@@ -24750,8 +24949,12 @@ body { overflow-x: clip; }
     q.missed = !this.correct;
     logGrammarStudied(q.id, now);
     noteReviewDone("grammar");
-    // '모름'은 이번 판에서 지우지 않고 4~5문제 뒤(5자리 뒤)에 한 번 더 넣는다(문제당 한 번만)
-    if (!this.correct) {
+    if (this.kind !== "review") {
+      // 문법 한 판: 문제 수를 늘리지 않는다. 틀린 문제는 완료 화면의 '틀린 문제만 다시'로 푼다.
+      if (this.uFirst[q.id] !== 0 && this.uFirst[q.id] !== 1) this.uFirst[q.id] = this.correct ? 1 : 0;
+      this.uLast[q.id] = this.correct;
+    } else if (!this.correct) {
+      // 복습·전체 판의 '모름'은 이번 판에서 지우지 않고 4~5문제 뒤(5자리 뒤)에 한 번 더 넣는다(문제당 한 번만)
       this.againIds = this.againIds || {};
       if (!this.againIds[q.id]) {
         this.againIds[q.id] = 1;
@@ -24773,6 +24976,22 @@ body { overflow-x: clip; }
 
   GRSession.prototype.next = function () {
     if (!this.queue.length) return;
+    if (this.kind !== "review") {
+      // 마지막 문제를 넘기면 끝 — 1번으로 돌아가지 않고 완료 요약을 보여 준다(B-1)
+      if (this.idx >= this.queue.length - 1) {
+        this.finished = true;
+        this.render(false);
+        // 완료 화면 위에 '되돌리기' 스낵바가 겹쳐 버튼을 가리지 않게 내린다
+        try { undoHide(); } catch (e) {}
+        try { grScrollToDone(); } catch (e) {}
+        return;
+      }
+      this.idx++;
+      this.prepare();
+      this.render(false);
+      grScrollIntoView();
+      return;
+    }
     if (this.kind === "review") {
       this.doneCount++;
       this.queue.splice(this.idx, 1);
@@ -24787,18 +25006,15 @@ body { overflow-x: clip; }
       this.prepare();
       this.render(false);
       grScrollIntoView();
-      return;
     }
-    this.idx = (this.idx + 1) % this.queue.length;
-    this.prepare();
-    this.render(false);
-    grScrollIntoView();
   };
 
   GRSession.prototype.step = function (n) {
     if (!this.queue.length) return;
     if (this.kind === "review") { this.next(); return; }
-    this.idx = ((this.idx + n) % this.queue.length + this.queue.length) % this.queue.length;
+    // 한 판은 처음·끝을 넘나들지 않는다(뒤로 가면 완료 화면에서 문제로 돌아온다)
+    this.finished = false;
+    this.idx = Math.max(0, Math.min(this.queue.length - 1, this.idx + n));
     this.prepare();
     this.render(false);
     grScrollIntoView();
@@ -24823,6 +25039,20 @@ body { overflow-x: clip; }
     listFn: function () { return grReviewList(); },
     emptyText: "오늘 복습할 문법 문제가 없어요 🎉 문법 탭에서 유닛별로 더 풀 수 있어요."
   });
+
+  // 완료 요약 카드는 문장(.gr-sentence)이 없으니 따로 화면 위쪽으로 맞춰 준다
+  function grScrollToDone() {
+    var card = document.querySelector("#grMount .gr-done-card");
+    if (!card) return;
+    var head = stickyTopHeight();
+    var r = card.getBoundingClientRect();
+    var vh = window.innerHeight || 0;
+    if (r.top >= head - 2 && (!vh || r.top < vh * 0.5)) return;
+    var y = r.top + (window.pageYOffset || 0) - head - 8;
+    if (!isFinite(y) || y < 0) y = 0;
+    // 완료 화면은 결과를 한 번에 보여 주는 자리라 부드러운 스크롤 대신 바로 맞춘다
+    try { window.scrollTo(0, y); } catch (e) {}
+  }
 
   function grScrollIntoView() {
     var heads = document.querySelectorAll(".gr-sentence");
@@ -24939,6 +25169,7 @@ body { overflow-x: clip; }
       return;
     }
     var h = '<div class="card vw-card">';
+    h += '<div class="app-note-slot">' + appNoteHTML() + "</div>";
     h += '<div class="vw-progress"><span>' + (rws.idx + 1) + " / " + rws.queue.length + "</span><span>" +
       esc((DECK_EMOJI[cur.deck] || "") + " " + (DECK_NAMES[cur.deck] || "내 단어")) + "</span></div>";
     h += '<div class="vw-flip" id="rwFlip" role="button" tabindex="0" aria-label="카드를 눌러 뒤집기">';
@@ -25182,7 +25413,8 @@ body { overflow-x: clip; }
       s.ui = { idx: packState.idx };
     } else if (sess) {
       s.ui = { idx: sess.idx, answered: sess.answered, picked: sess.picked, correct: sess.correct, overridden: sess.overridden,
-        queue: sess.queue.slice(), doneCount: sess.doneCount, finished: sess.finished };
+        queue: sess.queue.slice(), doneCount: sess.doneCount, finished: sess.finished,
+        uFirst: JSON.parse(JSON.stringify(sess.uFirst || {})), uLast: JSON.parse(JSON.stringify(sess.uLast || {})) };
     }
     return s;
   }
@@ -25258,6 +25490,9 @@ body { overflow-x: clip; }
       s.sess.idx = Math.max(0, Number(s.ui.idx) || 0);
       s.sess.doneCount = Math.max(0, Number(s.ui.doneCount) || 0);
       s.sess.finished = false;
+      // 완료 요약의 '첫 시도 결과'도 평가 전으로 되돌린다(되돌리기 뒤 다시 고친 결과가 요약에 반영되게)
+      s.sess.uFirst = JSON.parse(JSON.stringify(s.ui.uFirst || {}));
+      s.sess.uLast = JSON.parse(JSON.stringify(s.ui.uLast || {}));
       s.sess.answered = !!s.ui.answered;
       s.sess.picked = Number(s.ui.picked);
       if (!isFinite(s.sess.picked)) s.sess.picked = -1;
@@ -25634,9 +25869,7 @@ body { overflow-x: clip; }
   function grOpenUnit(id) {
     var u = GR_UNIT_BY_ID[id];
     if (!u) return;
-    var qs = [];
-    for (var i = 0; i < state.grammar.length; i++) if (state.grammar[i].unit === id) qs.push(state.grammar[i]);
-    qs.sort(function (a, b) { return a.createdAt - b.createdAt; });
+    var qs = grUnitQuestions(id);
     gr.unitOpen = id;
     if (el("grUnitTitle")) el("grUnitTitle").textContent = u.emoji + " " + u.n + ". " + u.title;
     if (el("grUnitSub")) el("grUnitSub").textContent = u.sub + " · " + qs.length + "문제";
@@ -25644,7 +25877,7 @@ body { overflow-x: clip; }
     if (el("grUnitStat")) {
       var done = 0, miss = 0, mast = 0;
       for (var k = 0; k < qs.length; k++) {
-        if (qs[k].reps > 0 || qs[k].mastered) done++;
+        if (grIsDone(qs[k])) done++;
         if (qs[k].missed && !qs[k].mastered) miss++;
         if (qs[k].mastered) mast++;
       }
@@ -25656,7 +25889,7 @@ body { overflow-x: clip; }
         var q = qs[j];
         var mark = q.mastered ? '<span class="bdg done">외움</span>'
           : (q.missed ? '<span class="bdg due">틀림</span>'
-            : (q.reps > 0 ? '<span class="bdg">푼 문제</span>' : '<span class="bdg">새 문제</span>'));
+            : (grIsDone(q) ? '<span class="bdg">푼 문제</span>' : '<span class="bdg">새 문제</span>'));
         rows.push('<div class="gr-uq">' +
           '<div class="gr-uq-n">' + (j + 1) + "</div>" +
           '<div class="gr-uq-t">' + esc(q.prompt) + '<span class="gr-uq-a">정답 · ' + esc(q.options[q.answer]) + "</span></div>" +
@@ -25684,9 +25917,7 @@ body { overflow-x: clip; }
     gr.unit = id;
     gr.mode = "today";
     gr.forceAll = true;      // 유닛의 문제를 순서대로 다 본다
-    grs.build();
-    grs.idx = 0;
-    grs.prepare();
+    grs.startUnit(id);
     closeGrUnitView();
     historyDropSilent();
     renderGrammarTab(false);
@@ -25729,6 +25960,7 @@ body { overflow-x: clip; }
     var rwp = el("rvPaneWords");
     if (rwp) {
       rwp.addEventListener("click", function (e) {
+        if (e.target.closest("[data-noteclose]")) { closeAppNote(); return; }
         var chain = e.target.closest("[data-rchain]");
         if (chain) {
           var target = chain.getAttribute("data-rchain");
@@ -25838,6 +26070,40 @@ body { overflow-x: clip; }
   }
 
   function grHandleCard(e, sess) {
+    var note = e.target.closest("[data-noteclose]");
+    if (note) { closeAppNote(); return; }
+    // 유닛 한 판 완료 화면의 버튼들
+    var retry = e.target.closest("[data-gretry]");
+    if (retry) {
+      if (sess.retryWrong()) { renderGrammarTab(false); grScrollIntoView(); }
+      return;
+    }
+    var nextUnit = e.target.closest("[data-gnextunit]");
+    if (nextUnit) {
+      var nuId = nextUnit.getAttribute("data-gnextunit");
+      if (!GR_UNIT_BY_ID[nuId]) return;
+      gr.unit = nuId;
+      gr.mode = "today";
+      gr.forceAll = true;
+      sess.startUnit(nuId);
+      renderGrammarTab(false);
+      grScrollIntoView();
+      toast("유닛 " + GR_UNIT_BY_ID[nuId].n + " · " + sess.queue.length + "문제를 시작해요");
+      return;
+    }
+    var restart = e.target.closest("[data-grestart]");
+    if (restart) {
+      if (sess.restartPass()) { renderGrammarTab(false); grScrollIntoView(); }
+      return;
+    }
+    var closeUnit = e.target.closest("[data-gcloseunit]");
+    if (closeUnit) {
+      gr.forceAll = false;
+      grs.startSession();
+      renderGrammarTab(true);
+      try { el("tab-grammar").scrollIntoView({ block: "start", behavior: "smooth" }); } catch (err) {}
+      return;
+    }
     var pick = e.target.closest("[data-gpick]");
     if (pick) { sess.pick(pick.getAttribute("data-gpick")); return; }
     var say = e.target.closest("[data-gsay]");

@@ -210,6 +210,15 @@ def toast_text(page):
     return page.evaluate("()=>{const t=document.getElementById('toast');return t&&t.classList.contains('show')?t.textContent:''}")
 
 
+def notice_text(page):
+    """기기 음성 안내는 토스트 대신 카드 안(.app-note)에 남는다 — 보기 버튼을 가리지 않게(2026-12-09 B-3)."""
+    return page.evaluate("()=>{const n=document.querySelector('.app-note .an-t');return n?n.textContent:''}")
+
+
+def voice_notice(page):
+    return notice_text(page) or toast_text(page)
+
+
 def say(page, lang):
     sel = '#vwSayFront button[data-say="word"][data-lang="%s"]' % lang
     page.eval_on_selector(sel, "el=>el.scrollIntoView({block:'center',behavior:'instant'})")
@@ -343,8 +352,8 @@ def main():
             fail("[%s] 영국식 버튼 → %r (기대 Serena (Premium) / en-GB)" % (tag, s[-1] if s else None))
         else:
             ok("[%s] 영국식 버튼 → %s · %s" % (tag, s[-1]["voice"], s[-1]["lang"]))
-        if page.evaluate("()=>{const d=document.getElementById('toast');return !!(d&&d.classList.contains('show')&&d.textContent)}"):
-            fail("[%s] 음성이 다 있는데 경고 토스트가 떴다: %r" % (tag, toast_text(page)))
+        if page.evaluate("()=>{const d=document.getElementById('toast');return !!(d&&d.classList.contains('show')&&d.textContent)}") or notice_text(page):
+            fail("[%s] 음성이 다 있는데 경고 안내가 떴다: %r" % (tag, toast_text(page) or notice_text(page)))
         else:
             ok("[%s] 경고 안내 없음" % tag)
         sw = page.evaluate("document.documentElement.scrollWidth")
@@ -383,7 +392,7 @@ def main():
             fail("[%s] en-GB 음성 없음 → 기본 음성으로 읽어야 한다: %r" % (tag, s[-1] if s else None))
         else:
             ok("[%s] en-GB 전용 음성 없음 → 기본 음성(en-GB)으로 읽음" % tag)
-        t = toast_text(page)
+        t = voice_notice(page)
         if "영국식(en-GB) 전용 음성이 없어요" not in t:
             fail("[%s] 전용 음성 없음 안내가 없다: %r" % (tag, t))
         else:
@@ -403,7 +412,7 @@ def main():
             fail("[%s] de-DE 없음 → de-AT 음성으로 읽어야 한다: %r" % (tag, s[-1] if s else None))
         else:
             ok("[%s] de-DE 없음 → %s · %s" % (tag, s[-1]["voice"], s[-1]["lang"]))
-        t = toast_text(page)
+        t = voice_notice(page)
         if "독일어 음성이 없어 de-AT 음성으로 읽어요" not in t:
             fail("[%s] 대체 음성 안내가 없다: %r" % (tag, t))
         else:
